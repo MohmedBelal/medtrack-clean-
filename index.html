@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MedTrack</title>
+  <title>MedTrack Diag</title>
   <style>
     :root { --bg:#f4f6f5; --card:#fff; --ink:#132a24; --muted:#5c726b; --brand:#0f6b53; --line:#dce5e1; --warn:#b45309; --ok:#0f766e; --err:#b91c1c; }
     * { box-sizing:border-box; }
@@ -21,7 +21,7 @@
     .tabs { display:flex; gap:8px; margin-bottom:12px; }
     .tab { flex:1; background:#e7efec; color:var(--ink); }
     .tab.active { background:var(--brand); color:#fff; }
-    .alert { padding:10px 12px; border-radius:10px; background:#fef3c7; color:#78350f; font-size:13px; display:none; white-space:pre-wrap; word-break:break-word; }
+    .alert { padding:10px 12px; border-radius:10px; background:#fef3c7; color:#78350f; font-size:13px; display:block; white-space:pre-wrap; word-break:break-word; }
     .alert.ok { background:#d1fae5; color:#065f46; }
     .alert.err { background:#fee2e2; color:#991b1b; }
     .hidden { display:none !important; }
@@ -48,7 +48,7 @@
   </header>
 
   <main class="container">
-    <div id="alertBox" class="alert"></div>
+    <div id="alertBox" class="alert">STEP 0: الصفحة اتحملت</div>
 
     <section id="authSection" class="card" style="max-width:440px;margin:20px auto;width:100%;">
       <div class="tabs">
@@ -132,21 +132,26 @@
     const SESSION_KEY = 'medtrack_session_v1';
 
     const alertBox = document.getElementById('alertBox');
-    function showAlert(msg, type = '') {
-      alertBox.textContent = msg;
+    const logLines = ['STEP 0: الصفحة اتحملت'];
+    function logStep(msg, type = '') {
+      logLines.push(msg);
+      alertBox.textContent = logLines.slice(-6).join('\n');
       alertBox.className = 'alert ' + type;
-      alertBox.style.display = msg ? 'block' : 'none';
+      alertBox.style.display = 'block';
     }
 
+    window.onerror = (m, s, l) => logStep(`ERR@${l}: ${m}`, 'err');
+    window.onunhandledrejection = (e) => logStep(`PROMISE ERR: ${e.reason?.message || e.reason}`, 'err');
+
     let sess = null;
-    try { sess = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null'); } catch (_) {}
+    try { sess = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null'); } catch (e) { logStep('sessionStorage read err: ' + e.message, 'err'); }
 
     function saveSession(s) {
       sess = s;
       try {
         if (s) sessionStorage.setItem(SESSION_KEY, JSON.stringify(s));
         else sessionStorage.removeItem(SESSION_KEY);
-      } catch (_) {}
+      } catch (e) { logStep('sessionStorage write err: ' + e.message, 'err'); }
     }
 
     async function api(path, opt = {}) {
@@ -162,7 +167,7 @@
       try { data = text ? JSON.parse(text) : null; } catch (_) { data = text; }
       if (!r.ok) {
         const msg = (data && (data.msg || data.message || data.error_description || data.error)) || ('HTTP ' + r.status);
-        throw new Error(msg);
+        throw new Error(`${path} -> ${msg}`);
       }
       return data;
     }
@@ -177,14 +182,7 @@
           css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
           document.head.appendChild(css);
         }
-        const existing = document.getElementById('leafletJs');
-        if (existing) {
-          existing.addEventListener('load', () => resolve(window.L));
-          existing.addEventListener('error', () => reject(new Error('تعذر تحميل خريطة Leaflet')));
-          return;
-        }
         const js = document.createElement('script');
-        js.id = 'leafletJs';
         js.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
         js.onload = () => resolve(window.L);
         js.onerror = () => reject(new Error('تعذر تحميل خريطة Leaflet'));
@@ -234,27 +232,27 @@
     let doctors = [], todayStatuses = {}, visits = [];
     let map = null, markersLayer = null, mapVisible = false, editingDoctorId = null, pendingDeleteId = null;
 
-    tabLogin.addEventListener('click', () => {
+    tabLogin.onclick = () => {
       authMode = 'login';
       tabLogin.classList.add('active'); tabSignup.classList.remove('active');
       nameWrap.classList.add('hidden'); authSubmitBtn.textContent = 'دخول';
-    });
-    tabSignup.addEventListener('click', () => {
+    };
+    tabSignup.onclick = () => {
       authMode = 'signup';
       tabSignup.classList.add('active'); tabLogin.classList.remove('active');
       nameWrap.classList.remove('hidden'); authSubmitBtn.textContent = 'إنشاء حساب';
-    });
+    };
 
-    authSubmitBtn.addEventListener('click', async () => {
+    authSubmitBtn.onclick = async () => {
+      logStep('STEP 1: ضغطت دخول');
       const email = authEmail.value.trim();
       const password = authPassword.value;
       const fullName = authName.value.trim();
-      if (!email || !password) return showAlert('أدخل البريد وكلمة المرور.', 'err');
+      if (!email || !password) return logStep('أدخل البريد وكلمة المرور.', 'err');
 
       const prev = authSubmitBtn.textContent;
       authSubmitBtn.disabled = true;
       authSubmitBtn.textContent = 'جاري الدخول...';
-      showAlert('جاري التحقق من الحساب...');
 
       try {
         if (authMode === 'login') {
@@ -263,7 +261,7 @@
             body: JSON.stringify({ email, password })
           });
           saveSession(data);
-          showAlert('تم الدخول بنجاح!', 'ok');
+          logStep('STEP 2: token 200 OK', 'ok');
           await bootSession();
         } else {
           const data = await api('/auth/v1/signup', {
@@ -272,61 +270,52 @@
           });
           if (data?.access_token) {
             saveSession(data);
-            showAlert('تم إنشاء الحساب والدخول!', 'ok');
+            logStep('STEP 2: signup OK', 'ok');
             await bootSession();
           } else {
-            showAlert('تم إنشاء الحساب. راجع بريدك لتأكيده ثم سجّل دخول.', 'ok');
+            logStep('تم إنشاء الحساب. راجع بريدك لتأكيده.', 'ok');
           }
         }
       } catch (e) {
-        showAlert('فشل الدخول: ' + e.message, 'err');
+        logStep('LOGIN ERR: ' + e.message, 'err');
       } finally {
         authSubmitBtn.disabled = false;
         authSubmitBtn.textContent = prev;
       }
-    });
+    };
 
-    logoutBtn.addEventListener('click', () => {
-      saveSession(null);
-      location.reload();
-    });
+    logoutBtn.onclick = () => { saveSession(null); location.reload(); };
+    adminRepFilter.onchange = loadReport;
+    sortGeo.onclick = () => { sortMode = 'geo'; renderDoctors(); };
+    sortEng.onclick = () => { sortMode = 'engagement'; renderDoctors(); };
+    filterArea.oninput = renderDoctors;
+    filterTime.onchange = renderDoctors;
 
-    adminRepFilter.addEventListener('change', loadReport);
-    sortGeo.addEventListener('click', () => { sortMode = 'geo'; renderDoctors(); });
-    sortEng.addEventListener('click', () => { sortMode = 'engagement'; renderDoctors(); });
-    filterArea.addEventListener('input', renderDoctors);
-    filterTime.addEventListener('change', renderDoctors);
-
-    toggleMapBtn.addEventListener('click', async () => {
+    toggleMapBtn.onclick = async () => {
       mapVisible = !mapVisible;
       mapWrap.classList.toggle('hidden', !mapVisible);
       toggleMapBtn.textContent = mapVisible ? 'إخفاء الخريطة' : 'إظهار الخريطة';
       if (mapVisible) {
-        try {
-          await loadLeaflet();
-          renderDoctors();
-        } catch (e) {
-          showAlert(e.message, 'err');
-        }
+        try { await loadLeaflet(); renderDoctors(); } catch (e) { logStep(e.message, 'err'); }
       }
-    });
+    };
 
-    myLoc.addEventListener('click', () => {
-      if (!navigator.geolocation) return showAlert('GPS غير متاح.', 'err');
+    myLoc.onclick = () => {
+      if (!navigator.geolocation) return logStep('GPS غير متاح.', 'err');
       navigator.geolocation.getCurrentPosition(p => {
         userCoords = { lat: p.coords.latitude, lng: p.coords.longitude };
         renderDoctors();
-      }, () => showAlert('تعذر تحديد الموقع.', 'err'));
-    });
+      }, () => logStep('تعذر تحديد الموقع.', 'err'));
+    };
 
-    pickGps.addEventListener('click', () => {
-      if (!navigator.geolocation) return showAlert('GPS غير متاح.', 'err');
+    pickGps.onclick = () => {
+      if (!navigator.geolocation) return logStep('GPS غير متاح.', 'err');
       navigator.geolocation.getCurrentPosition(p => {
         docLat.value = p.coords.latitude.toFixed(6);
         docLng.value = p.coords.longitude.toFixed(6);
-        showAlert('تم التقاط الإحداثيات.', 'ok');
-      }, () => showAlert('تعذر التقاط الإحداثيات.', 'err'));
-    });
+        logStep('تم التقاط الإحداثيات.', 'ok');
+      });
+    };
 
     function resetDoctorForm() {
       editingDoctorId = null;
@@ -335,7 +324,7 @@
       cancelEditBtn.classList.add('hidden');
       [docName, docSpec, docArea, docStart, docEnd, docLat, docLng].forEach(el => { el.value = ''; });
     }
-    cancelEditBtn.addEventListener('click', resetDoctorForm);
+    cancelEditBtn.onclick = resetDoctorForm;
 
     window.startEditDoctor = (id) => {
       const d = doctors.find(x => x.id === id);
@@ -344,20 +333,16 @@
       docFormTitle.textContent = 'تعديل بيانات الطبيب';
       addDocBtn.textContent = 'تحديث الطبيب';
       cancelEditBtn.classList.remove('hidden');
-      docName.value = d.name || '';
-      docSpec.value = d.specialty || '';
-      docArea.value = d.area || '';
-      docStart.value = d.work_start || '';
-      docEnd.value = d.work_end || '';
-      docLat.value = d.lat ?? '';
-      docLng.value = d.lng ?? '';
+      docName.value = d.name || ''; docSpec.value = d.specialty || ''; docArea.value = d.area || '';
+      docStart.value = d.work_start || ''; docEnd.value = d.work_end || '';
+      docLat.value = d.lat ?? ''; docLng.value = d.lng ?? '';
       docName.scrollIntoView({ behavior: 'smooth', block: 'center' });
     };
 
     window.deleteDoctor = async (id) => {
       if (pendingDeleteId !== id) {
         pendingDeleteId = id;
-        showAlert('اضغط حذف مرة أخرى خلال ثوانٍ لتأكيد حذف الطبيب.', 'err');
+        logStep('اضغط حذف مرة أخرى خلال 5 ثوانٍ للتأكيد.', 'err');
         setTimeout(() => { if (pendingDeleteId === id) pendingDeleteId = null; }, 5000);
         return;
       }
@@ -365,49 +350,33 @@
       try {
         await api(`/rest/v1/doctors?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
         if (editingDoctorId === id) resetDoctorForm();
-        showAlert('تم حذف الطبيب.', 'ok');
+        logStep('تم حذف الطبيب.', 'ok');
         await loadDoctors();
-      } catch (e) {
-        showAlert('خطأ الحذف: ' + e.message, 'err');
-      }
+      } catch (e) { logStep('DELETE ERR: ' + e.message, 'err'); }
     };
 
-    addDocBtn.addEventListener('click', async () => {
-      if (!currentUser) return showAlert('سجّل دخول أولاً.', 'err');
+    addDocBtn.onclick = async () => {
+      if (!currentUser) return logStep('سجّل دخول أولاً.', 'err');
       const name = docName.value.trim();
-      if (!name) return showAlert('اكتب اسم الطبيب.', 'err');
-      const latVal = parseFloat(docLat.value);
-      const lngVal = parseFloat(docLng.value);
+      if (!name) return logStep('اكتب اسم الطبيب.', 'err');
+      const latVal = parseFloat(docLat.value), lngVal = parseFloat(docLng.value);
       const payload = {
-        name,
-        specialty: docSpec.value.trim(),
-        area: docArea.value.trim(),
-        work_start: docStart.value || null,
-        work_end: docEnd.value || null,
-        lat: Number.isFinite(latVal) ? latVal : null,
-        lng: Number.isFinite(lngVal) ? lngVal : null,
+        name, specialty: docSpec.value.trim(), area: docArea.value.trim(),
+        work_start: docStart.value || null, work_end: docEnd.value || null,
+        lat: Number.isFinite(latVal) ? latVal : null, lng: Number.isFinite(lngVal) ? lngVal : null,
         updated_by: currentUser.id
       };
       try {
         if (editingDoctorId) {
-          await api(`/rest/v1/doctors?id=eq.${encodeURIComponent(editingDoctorId)}`, {
-            method: 'PATCH',
-            body: JSON.stringify(payload)
-          });
+          await api(`/rest/v1/doctors?id=eq.${encodeURIComponent(editingDoctorId)}`, { method: 'PATCH', body: JSON.stringify(payload) });
         } else {
-          await api('/rest/v1/doctors', {
-            method: 'POST',
-            headers: { 'Prefer': 'return=representation' },
-            body: JSON.stringify({ ...payload, created_by: currentUser.id })
-          });
+          await api('/rest/v1/doctors', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ ...payload, created_by: currentUser.id }) });
         }
         resetDoctorForm();
-        showAlert('تم حفظ بيانات الطبيب.', 'ok');
+        logStep('تم حفظ الطبيب.', 'ok');
         await loadDoctors();
-      } catch (e) {
-        showAlert('خطأ الحفظ: ' + e.message, 'err');
-      }
-    });
+      } catch (e) { logStep('SAVE DOC ERR: ' + e.message, 'err'); }
+    };
 
     async function bootSession() {
       if (!sess?.access_token) {
@@ -415,34 +384,153 @@
         appSection.classList.add('hidden');
         return;
       }
-      try {
-        currentUser = sess.user || await api('/auth/v1/user');
-      } catch (_) {
-        saveSession(null);
-        authSection.classList.remove('hidden');
-        appSection.classList.add('hidden');
-        return;
+      currentUser = sess.user || null;
+      if (!currentUser) {
+        try { currentUser = await api('/auth/v1/user'); } catch (e) { logStep('USER ERR: ' + e.message, 'err'); }
       }
-
-      let prof = null;
-      try {
-        const rows = await api(`/rest/v1/user_profiles?id=eq.${encodeURIComponent(currentUser.id)}&select=full_name,role`);
-        prof = rows?.[0] || null;
-      } catch (_) {}
-
-      isAdmin = (currentUser.email || '').toLowerCase() === ADMIN_EMAIL || prof?.role === 'admin';
-      headerName.textContent = prof?.full_name || currentUser.user_metadata?.full_name || 'مندوب';
-      headerName.classList.remove('hidden');
-      logoutBtn.classList.remove('hidden');
-      if (isAdmin) adminRepFilter.classList.remove('hidden');
+      if (!currentUser) { authSection.classList.remove('hidden'); appSection.classList.add('hidden'); return; }
 
       authSection.classList.add('hidden');
       appSection.classList.remove('hidden');
-      await Promise.allSettled([loadDoctors(), loadStatuses(), loadReport()]);
+      logoutBtn.classList.remove('hidden');
+      headerName.textContent = currentUser.email || 'مندوب';
+      headerName.classList.remove('hidden');
+      logStep('STEP 3: فتح appSection لـ ' + (currentUser.email || ''), 'ok');
+
+      try {
+        const rows = await api(`/rest/v1/user_profiles?id=eq.${encodeURIComponent(currentUser.id)}&select=full_name,role`);
+        const prof = rows?.[0] || null;
+        isAdmin = (currentUser.email || '').toLowerCase() === ADMIN_EMAIL || prof?.role === 'admin';
+        if (prof?.full_name) headerName.textContent = prof.full_name;
+        if (isAdmin) adminRepFilter.classList.remove('hidden');
+      } catch (e) { logStep('PROFILE ERR: ' + e.message, 'err'); }
+
+      await loadDoctors();
+      await loadStatuses();
+      await loadReport();
     }
 
     async function loadDoctors() {
+      try { doctors = await api('/rest/v1/doctors?select=*&order=created_at.desc') || []; }
+      catch (e) { logStep('DOCS ERR: ' + e.message, 'err'); doctors = []; }
+      renderDoctors();
+    }
+
+    async function loadStatuses() {
+      const today = new Date().toISOString().slice(0, 10);
+      todayStatuses = {};
       try {
-        doctors = await api('/rest/v1/doctors?select=*&order=created_at.desc') || [];
-      } catch (e) {
-        showAlert('خطأ تحميل الأطباء: ' + e.message, 'err')
+        const data = await api(`/rest/v1/doctor_availability_logs?select=*&day_key=eq.${today}&order=created_at.desc`) || [];
+        data.forEach(r => { if (!todayStatuses[r.doctor_id]) todayStatuses[r.doctor_id] = r; });
+      } catch (e) { logStep('STATUS ERR: ' + e.message, 'err'); }
+      renderDoctors();
+    }
+
+    async function loadReport() {
+      if (!currentUser) return;
+      const all = isAdmin && adminRepFilter.value === 'all';
+      const filter = all ? '' : `&rep_id=eq.${encodeURIComponent(currentUser.id)}`;
+      try { visits = await api(`/rest/v1/doctor_visits?select=*,doctors(name)&order=visited_at.desc${filter}`) || []; }
+      catch (e) { logStep('VISITS ERR: ' + e.message, 'err'); visits = []; }
+
+      const today = new Date().toISOString().slice(0, 10);
+      const visitedIds = new Set(visits.filter(v => (v.visited_at || '').slice(0, 10) === today).map(v => v.doctor_id));
+      const due = visits.filter(v => v.next_visit_date === today);
+      const rem = due.filter(v => !visitedIds.has(v.doctor_id));
+      const avg = visits.length ? Math.round(visits.reduce((s, v) => s + (v.engagement_score || 0), 0) / visits.length) : 0;
+
+      statVisited.textContent = visitedIds.size;
+      statDue.textContent = due.length;
+      statRem.textContent = rem.length;
+      statAvg.textContent = avg + '%';
+      reminderText.textContent = rem.length ? 'باقي لك اليوم: ' + rem.map(v => v.doctors?.name || 'طبيب').join('، ') : 'لا توجد زيارات متبقية متأخرة اليوم.';
+
+      visitsList.innerHTML = visits.slice(0, 6).map(v => `
+        <div class="doc-item">
+          <div class="row"><strong>${v.doctors?.name || 'طبيب'}</strong><span class="badge">تفاعل ${v.engagement_score}%</span></div>
+          <div class="muted">${v.notes || 'بدون ملاحظات'}</div>
+          <div class="muted">الموعد القادم: ${v.next_visit_date || 'غير محدد'}</div>
+        </div>
+      `).join('') || '<div class="muted">لا توجد زيارات مسجلة بعد.</div>';
+      renderDoctors();
+    }
+
+    function distKm(a, b) {
+      if (!a || !b || a.lat == null || a.lng == null || b.lat == null || b.lng == null) return 9999;
+      const R = 6371, dLat = (b.lat - a.lat) * Math.PI / 180, dLng = (b.lng - a.lng) * Math.PI / 180;
+      const x = Math.sin(dLat/2)**2 + Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLng/2)**2;
+      return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1-x));
+    }
+
+    function renderMap(list) {
+      if (!mapVisible || !window.L) return;
+      try {
+        if (!map) {
+          map = L.map('map').setView([31.2156, 29.9553], 12);
+          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
+          markersLayer = L.layerGroup().addTo(map);
+        }
+        markersLayer.clearLayers();
+        list.forEach(d => { if (d.lat != null && d.lng != null) L.marker([d.lat, d.lng]).bindPopup(`<b>${d.name}</b><br>${d.area || ''}`).addTo(markersLayer); });
+        if (userCoords) map.setView([userCoords.lat, userCoords.lng], 13);
+        setTimeout(() => map && map.invalidateSize(), 150);
+      } catch (_) {}
+    }
+
+    function renderDoctors() {
+      const q = filterArea.value.trim().toLowerCase(), t = filterTime.value;
+      const list = doctors
+        .filter(d => (!q || `${d.name} ${d.specialty} ${d.area}`.toLowerCase().includes(q)) && (!t || ((!d.work_start || d.work_start <= t) && (!d.work_end || d.work_end >= t))))
+        .map(d => { const v = visits.find(x => x.doctor_id === d.id); return { ...d, dist: distKm(userCoords, d), eng: v ? v.engagement_score : 0 }; })
+        .sort((a, b) => sortMode === 'engagement' ? b.eng - a.eng || a.dist - b.dist : a.dist - b.dist || b.eng - a.eng);
+      renderMap(list);
+      doctorsList.innerHTML = list.map(d => {
+        const hours = (d.work_start || d.work_end) ? ` · ${d.work_start || '?'} - ${d.work_end || '?'}` : '';
+        return `
+          <div class="doc-item">
+            <div class="row"><strong>${d.name}</strong><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><span class="badge ${d.eng >= 70 ? '' : 'warn'}">${userCoords && d.dist < 9000 ? d.dist.toFixed(1) + ' كم · ' : ''}تفاعل ${d.eng}%</span><button class="btn-secondary" type="button" onclick="startEditDoctor('${d.id}')">تعديل</button><button class="btn-danger" type="button" onclick="deleteDoctor('${d.id}')">حذف</button></div></div>
+            <div class="muted">${d.specialty || '—'} · ${d.area || '—'}${hours} · حالة اليوم: <strong>${todayStatuses[d.id]?.status_text || 'لم تُحدّث'}</strong></div>
+            <div class="row">
+              <button class="btn-secondary" type="button" onclick="quickStatus('${d.id}','موجود')">موجود</button>
+              <button class="btn-secondary" type="button" onclick="quickStatus('${d.id}','معتذر')">معتذر</button>
+              <button class="btn-secondary" type="button" onclick="quickStatus('${d.id}','هيجي متأخر')">هيجي متأخر</button>
+              <input id="st_${d.id}" placeholder="حالة مخصصة" style="margin:0;flex:1;min-width:140px;" />
+              <button class="btn-secondary" type="button" onclick="saveStatus('${d.id}')">حفظ</button>
+            </div>
+            <div class="row">
+              <input id="note_${d.id}" placeholder="ملخص الزيارة" style="margin:0;flex:1;min-width:160px;" />
+              <input id="next_${d.id}" type="date" style="margin:0;width:auto;" />
+              <input id="eng_${d.id}" type="number" min="0" max="100" value="${d.eng || 60}" style="margin:0;width:85px;" />
+              <button class="btn-primary" type="button" style="width:auto;" onclick="saveVisit('${d.id}')">حفظ زيارة</button>
+            </div>
+          </div>`;
+      }).join('') || '<div class="muted">لا يوجد أطباء.</div>';
+    }
+
+    async function insertStatus(id, text) {
+      if (!currentUser) return logStep('سجّل دخول أولاً.', 'err');
+      try {
+        await api('/rest/v1/doctor_availability_logs', { method: 'POST', body: JSON.stringify({ doctor_id: id, user_id: currentUser.id, day_key: new Date().toISOString().slice(0, 10), status_text: text, status_type: 'info' }) });
+        logStep('تم حفظ الحالة: ' + text, 'ok');
+        await loadStatuses();
+      } catch (e) { logStep('STATUS SAVE ERR: ' + e.message, 'err'); }
+    }
+
+    window.quickStatus = (id, text) => insertStatus(id, text);
+    window.saveStatus = async (id) => { const text = document.getElementById('st_' + id).value.trim(); if (text) await insertStatus(id, text); };
+    window.saveVisit = async (id) => {
+      if (!currentUser) return logStep('سجّل دخول أولاً.', 'err');
+      const notes = document.getElementById('note_' + id).value.trim();
+      const nextDate = document.getElementById('next_' + id).value || null;
+      const eng = Math.max(0, Math.min(100, parseInt(document.getElementById('eng_' + id).value || '50', 10)));
+      try {
+        await api('/rest/v1/doctor_visits', { method: 'POST', body: JSON.stringify({ doctor_id: id, rep_id: currentUser.id, notes, next_visit_date: nextDate, engagement_score: eng }) });
+        logStep('تم حفظ الزيارة.', 'ok');
+        await loadReport();
+      } catch (e) { logStep('VISIT SAVE ERR: ' + e.message, 'err'); }
+    };
+
+    bootSession();
+  </script>
+</body>
+</html>
