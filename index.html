@@ -2,171 +2,236 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0f6b53" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="MedTrack" />
+  <link rel="manifest" href="./manifest.webmanifest" />
   <title>MedTrack</title>
   <style>
     :root {
-      --bg:#f3f6f5; --card:#fff; --ink:#102a23; --muted:#5a7069;
+      --bg:#f3f6f5; --card:#ffffff; --ink:#102a23; --muted:#5a7069;
       --brand:#0f6b53; --brand-2:#158c6d; --brand-soft:#e6f3ef; --line:#e2ebe8;
       --warn:#b45309; --warn-soft:#fef3c7; --ok:#0f766e; --ok-soft:#d1fae5;
-      --err:#b91c1c; --err-soft:#fee2e2; --radius:16px;
+      --err:#b91c1c; --err-soft:#fee2e2; --shadow:0 10px 28px rgba(16,42,35,.06); --radius:18px;
     }
     * { box-sizing:border-box; }
-    body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--ink); padding-bottom:84px; }
-    header { position:sticky; top:0; z-index:30; background:var(--brand); color:#fff; padding:12px 16px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
-    .container { max-width:980px; margin:14px auto; padding:0 12px; display:grid; gap:12px; }
-    .card { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:16px; }
-    input, select, textarea { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:12px; font-size:14px; margin-bottom:10px; background:#fbfdfc; color:var(--ink); font-family:inherit; }
-    textarea { min-height:84px; resize:vertical; }
-    button, a.btn-link { border:0; border-radius:12px; padding:9px 12px; font-weight:700; cursor:pointer; font-size:13px; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+    body {
+      margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+      background:radial-gradient(circle at top right,#e9f3f0 0%,var(--bg) 52%);
+      color:var(--ink); min-height:100vh; padding-bottom:92px;
+    }
+    header {
+      position:sticky; top:0; z-index:30;
+      background:rgba(15,107,83,.96); backdrop-filter:blur(10px);
+      color:#fff; padding:12px 16px; display:flex; align-items:center; justify-content:space-between; gap:8px;
+    }
+    .brand-wrap { display:flex; align-items:center; gap:10px; }
+    .brand-logo {
+      width:34px; height:34px; border-radius:11px;
+      background:rgba(255,255,255,.18); display:grid; place-items:center; font-weight:800;
+    }
+    .container { max-width:980px; margin:16px auto 0; padding:0 14px; display:grid; gap:14px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:18px; box-shadow:var(--shadow); }
+    label { display:block; font-size:13px; font-weight:600; color:var(--muted); margin-bottom:5px; }
+    input, select, textarea {
+      width:100%; padding:11px 13px; border:1px solid var(--line); border-radius:12px;
+      font-size:14px; margin-bottom:10px; background:#fbfdfc; color:var(--ink); font-family:inherit;
+    }
+    textarea { min-height:86px; resize:vertical; }
+    input:focus, select:focus, textarea:focus { outline:none; border-color:var(--brand); background:#fff; box-shadow:0 0 0 3px rgba(15,107,83,.12); }
+    button, a.btn-link {
+      border:0; border-radius:12px; padding:10px 13px; font-weight:700; cursor:pointer;
+      font-size:13px; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    }
     .btn-primary { background:linear-gradient(135deg,var(--brand),var(--brand-2)); color:#fff; }
     .btn-secondary { background:var(--brand-soft); color:var(--ink); }
     .btn-danger { background:var(--err-soft); color:var(--err); }
-    .btn-light { background:#fff; color:var(--brand); }
-    .btn-ghost { background:rgba(255,255,255,.18); color:#fff; }
+    .btn-light { background:#fff; color:var(--brand); padding:8px 12px; }
+    .btn-ghost { background:rgba(255,255,255,.16); color:#fff; padding:8px 12px; border:1px solid rgba(255,255,255,.24); }
     .w-full { width:100%; }
-    .tabs { display:flex; gap:6px; margin-bottom:12px; background:#eef4f2; padding:4px; border-radius:12px; }
-    .tab { flex:1; background:transparent; color:var(--muted); }
-    .tab.active { background:#fff; color:var(--brand); }
-    .alert { padding:11px 13px; border-radius:12px; font-size:13px; font-weight:600; display:none; white-space:pre-wrap; word-break:break-word; }
+    .tabs { display:flex; gap:6px; margin-bottom:14px; background:#eef4f2; padding:4px; border-radius:14px; }
+    .tab { flex:1; background:transparent; color:var(--muted); border-radius:11px; }
+    .tab.active { background:#fff; color:var(--brand); box-shadow:0 2px 8px rgba(16,42,35,.08); }
+    .alert { padding:12px 14px; border-radius:14px; font-size:13px; font-weight:600; display:none; white-space:pre-wrap; word-break:break-word; }
     .alert.ok { background:var(--ok-soft); color:var(--ok); display:block; }
     .alert.err { background:var(--err-soft); color:var(--err); display:block; }
     .alert.info { background:var(--warn-soft); color:var(--warn); display:block; }
     .hidden { display:none !important; }
-    .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(135px,1fr)); gap:10px; margin-top:10px; }
-    .stat { background:#f7faf9; border:1px solid var(--line); border-radius:12px; padding:12px; }
-    .stat strong { display:block; font-size:22px; color:var(--brand); }
-    .doc-item { border:1px solid var(--line); border-radius:12px; padding:12px; margin-top:10px; display:grid; gap:8px; background:#fcfefd; }
+    .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin-top:12px; }
+    .stat { background:#f7faf9; border:1px solid var(--line); border-radius:15px; padding:14px; }
+    .stat strong { display:block; font-size:24px; color:var(--brand); margin-top:4px; }
+    .doc-item { border:1px solid var(--line); border-radius:15px; padding:14px; margin-top:12px; display:grid; gap:10px; background:#fcfefd; }
     .row { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
-    .grid-2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; }
+    .grid-2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px; }
     .muted { color:var(--muted); font-size:13px; }
-    .badge { padding:3px 9px; border-radius:999px; font-size:12px; font-weight:700; background:var(--brand-soft); color:var(--ok); }
+    .badge { padding:4px 10px; border-radius:999px; font-size:12px; font-weight:700; background:var(--brand-soft); color:var(--ok); }
     .badge.warn { background:var(--warn-soft); color:var(--warn); }
-    #map { height:260px; border-radius:12px; border:1px solid var(--line); margin-top:10px; }
-    .bottom-nav { position:fixed; bottom:0; left:0; right:0; z-index:30; background:#fff; border-top:1px solid var(--line); padding:8px; display:grid; grid-template-columns:repeat(5,1fr); gap:6px; }
-    .nav-btn { background:transparent; color:var(--muted); padding:8px 4px; font-size:12px; }
+    #mapWrap { margin-top:12px; }
+    #map { height:280px; border-radius:15px; border:1px solid var(--line); overflow:hidden; }
+    .bottom-nav {
+      position:fixed; bottom:0; left:0; right:0; z-index:30;
+      background:rgba(255,255,255,.96); backdrop-filter:blur(12px);
+      border-top:1px solid var(--line); padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+      display:grid; grid-template-columns:repeat(5,1fr); gap:6px;
+    }
+    .nav-btn { background:transparent; color:var(--muted); padding:8px 4px; border-radius:12px; font-size:12px; }
     .nav-btn.active { background:var(--brand-soft); color:var(--brand); }
-    .log-box { background:#102a23; color:#d1fae5; padding:12px; border-radius:12px; font-size:12px; white-space:pre-wrap; max-height:220px; overflow:auto; }
+    .log-box { background:#102a23; color:#d1fae5; padding:12px; border-radius:14px; font-size:12px; white-space:pre-wrap; word-break:break-word; max-height:260px; overflow:auto; }
   </style>
 </head>
 <body>
   <header>
-    <strong>MedTrack</strong>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-      <button id="installBtn" class="btn-ghost" type="button">تثبيت</button>
-      <span id="headerName" class="hidden" style="font-size:13px;"></span>
+    <div class="brand-wrap">
+      <div class="brand-logo">M</div>
+      <strong style="font-size:18px;">MedTrack</strong>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <button id="installBtn" class="btn-ghost" type="button">تثبيت التطبيق</button>
+      <span id="headerName" style="font-size:13px;font-weight:600;" class="hidden"></span>
       <button id="logoutBtn" class="btn-light hidden" type="button">خروج</button>
     </div>
   </header>
 
   <main class="container">
-    <div id="alertBox" class="alert"></div>
+    <div id="alertBox" class="alert" role="status" aria-live="polite"></div>
 
-    <section id="authSection" class="card" style="max-width:440px;margin:16px auto;width:100%;">
+    <section id="authSection" class="card" style="max-width:440px;margin:18px auto;width:100%;">
       <div class="tabs">
         <button id="tabLogin" class="tab active" type="button">دخول</button>
         <button id="tabSignup" class="tab" type="button">حساب جديد</button>
       </div>
-      <div id="nameWrap" class="hidden"><input id="authName" placeholder="الاسم الكامل" /></div>
-      <input id="authEmail" type="email" autocomplete="email" placeholder="البريد الإلكتروني" />
-      <input id="authPassword" type="password" autocomplete="current-password" placeholder="كلمة المرور" />
+      <div id="nameWrap" class="hidden">
+        <label>الاسم الكامل</label>
+        <input id="authName" type="text" placeholder="اكتب اسمك" />
+      </div>
+      <label>البريد الإلكتروني</label>
+      <input id="authEmail" type="email" autocomplete="email" placeholder="name@example.com" />
+      <label>كلمة المرور</label>
+      <input id="authPassword" type="password" autocomplete="current-password" placeholder="••••••••" />
       <button id="authSubmitBtn" class="btn-primary w-full" type="button">دخول</button>
     </section>
 
     <section id="appSection" class="hidden">
-      <div id="viewToday" class="view card">
-        <div class="row">
-          <strong>تقريري اليومي</strong>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button id="copySummaryBtn" class="btn-secondary" type="button">نسخ الملخص</button>
-            <select id="adminRepFilter" class="hidden" style="width:auto;margin:0;">
-              <option value="mine">تقريري أنا</option>
-              <option value="all">كل المندوبين</option>
-            </select>
+      <div id="viewToday" class="view">
+        <div class="card">
+          <div class="row">
+            <strong style="font-size:16px;">تقريري الشخصي اليومي</strong>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="copySummaryBtn" class="btn-secondary" type="button">نسخ ملخص اليوم</button>
+              <select id="adminRepFilter" class="hidden" style="width:auto;margin:0;">
+                <option value="mine">تقريري أنا فقط</option>
+                <option value="all">كل المندوبين (أدمن)</option>
+              </select>
+            </div>
+          </div>
+          <div class="stats">
+            <div class="stat"><span class="muted">زرتهم اليوم</span><strong id="statVisited">0</strong></div>
+            <div class="stat"><span class="muted">مواعيد اليوم</span><strong id="statDue">0</strong></div>
+            <div class="stat"><span class="muted">المتبقي اليوم</span><strong id="statRem">0</strong></div>
+            <div class="stat"><span class="muted">متوسط التفاعل</span><strong id="statAvg">0%</strong></div>
+          </div>
+          <div id="reminderText" class="muted" style="margin-top:12px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="row">
+            <strong style="font-size:16px;">المتبقون اليوم</strong>
+            <button id="goDoctorsBtn" class="btn-secondary" type="button">فتح قائمة الأطباء</button>
+          </div>
+          <div id="remainingList"></div>
+        </div>
+      </div>
+
+      <div id="viewDoctors" class="view hidden">
+        <div class="card">
+          <div class="row">
+            <strong style="font-size:16px;">الأطباء والجولات</strong>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="toggleMapBtn" class="btn-secondary" type="button">الخريطة</button>
+              <button id="onlyRemBtn" class="btn-secondary" type="button">المتبقون فقط</button>
+              <button id="sortGeo" class="btn-secondary" type="button">الأقرب</button>
+              <button id="sortEng" class="btn-secondary" type="button">الأعلى تفاعلاً</button>
+              <button id="myLoc" class="btn-secondary" type="button">موقعي</button>
+            </div>
+          </div>
+          <div id="mapWrap" class="hidden"><div id="map"></div></div>
+          <div class="grid-2" style="margin-top:12px;">
+            <input id="filterArea" placeholder="بحث بالاسم أو التخصص أو المنطقة" style="margin:0;" />
+            <input id="filterTime" type="time" title="متاح عند الساعة" style="margin:0;" />
+          </div>
+          <div id="doctorsList"></div>
+        </div>
+      </div>
+
+      <div id="viewAdd" class="view hidden">
+        <div class="card">
+          <div class="row">
+            <strong id="docFormTitle" style="font-size:16px;">إضافة طبيب جديد</strong>
+            <button id="cancelEditBtn" class="btn-secondary hidden" type="button">إلغاء التعديل</button>
+          </div>
+          <div class="grid-2" style="margin-top:12px;">
+            <input id="docName" placeholder="اسم الطبيب" style="margin:0;" />
+            <input id="docSpec" placeholder="التخصص" style="margin:0;" />
+            <input id="docArea" placeholder="المنطقة / العنوان" style="margin:0;" />
+            <input id="docPhone" placeholder="رقم هاتف / واتساب (اختياري)" style="margin:0;" />
+            <input id="docStart" type="time" style="margin:0;" />
+            <input id="docEnd" type="time" style="margin:0;" />
+            <input id="docLat" type="number" step="any" placeholder="Lat (اختياري)" style="margin:0;" />
+            <input id="docLng" type="number" step="any" placeholder="Lng (اختياري)" style="margin:0;" />
+          </div>
+          <div class="row" style="margin-top:12px;">
+            <button id="pickGps" class="btn-secondary" type="button">التقاط إحداثياتي</button>
+            <button id="addDocBtn" class="btn-primary" style="flex:1;" type="button">حفظ الطبيب</button>
           </div>
         </div>
-        <div class="stats">
-          <div class="stat"><span class="muted">زرتهم اليوم</span><strong id="statVisited">0</strong></div>
-          <div class="stat"><span class="muted">مواعيد اليوم</span><strong id="statDue">0</strong></div>
-          <div class="stat"><span class="muted">المتبقي اليوم</span><strong id="statRem">0</strong></div>
-          <div class="stat"><span class="muted">متوسط التفاعل</span><strong id="statAvg">0%</strong></div>
-        </div>
-        <div id="reminderText" class="muted" style="margin-top:10px;"></div>
-        <div id="remainingList"></div>
       </div>
 
-      <div id="viewDoctors" class="view card hidden">
-        <div class="row">
-          <strong>الأطباء والجولات</strong>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button id="toggleMapBtn" class="btn-secondary" type="button">الخريطة</button>
-            <button id="onlyRemBtn" class="btn-secondary" type="button">المتبقون</button>
-            <button id="sortGeo" class="btn-secondary" type="button">الأقرب</button>
-            <button id="sortEng" class="btn-secondary" type="button">التفاعل</button>
-            <button id="myLoc" class="btn-secondary" type="button">موقعي</button>
+      <div id="viewLogs" class="view hidden">
+        <div class="card">
+          <strong style="font-size:16px;">آخر الزيارات المسجلة</strong>
+          <div id="visitsList" style="margin-top:8px;"></div>
+        </div>
+        <div class="card">
+          <div class="row">
+            <strong style="font-size:16px;">اختبارات التشخيص (STEP)</strong>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="runTestsBtn" class="btn-primary" type="button">تشغيل الفحص الكامل</button>
+              <button id="clearStepBtn" class="btn-secondary" type="button">مسح السجل</button>
+            </div>
           </div>
-        </div>
-        <div id="mapWrap" class="hidden"><div id="map"></div></div>
-        <div class="grid-2" style="margin-top:10px;">
-          <input id="filterArea" placeholder="بحث بالاسم أو التخصص أو المنطقة" style="margin:0;" />
-          <input id="filterTime" type="time" style="margin:0;" />
-        </div>
-        <div id="doctorsList"></div>
-      </div>
-
-      <div id="viewAdd" class="view card hidden">
-        <div class="row">
-          <strong id="docFormTitle">إضافة طبيب</strong>
-          <button id="cancelEditBtn" class="btn-secondary hidden" type="button">إلغاء</button>
-        </div>
-        <div class="grid-2" style="margin-top:10px;">
-          <input id="docName" placeholder="اسم الطبيب" style="margin:0;" />
-          <input id="docSpec" placeholder="التخصص" style="margin:0;" />
-          <input id="docArea" placeholder="المنطقة" style="margin:0;" />
-          <input id="docPhone" placeholder="واتساب / هاتف" style="margin:0;" />
-          <input id="docStart" type="time" style="margin:0;" />
-          <input id="docEnd" type="time" style="margin:0;" />
-          <input id="docLat" type="number" step="any" placeholder="Lat" style="margin:0;" />
-          <input id="docLng" type="number" step="any" placeholder="Lng" style="margin:0;" />
-        </div>
-        <div class="row" style="margin-top:10px;">
-          <button id="pickGps" class="btn-secondary" type="button">GPS</button>
-          <button id="addDocBtn" class="btn-primary" style="flex:1;" type="button">حفظ الطبيب</button>
+          <div id="stepLogBox" class="log-box" style="margin-top:10px;">STEP 0: الصفحة اتحملت</div>
         </div>
       </div>
 
-      <div id="viewLogs" class="view card hidden">
-        <strong>آخر الزيارات</strong>
-        <div id="visitsList"></div>
-        <div class="row" style="margin-top:14px;">
-          <strong>سجل الأخطاء</strong>
-          <button id="clearStepBtn" class="btn-secondary" type="button">مسح</button>
-        </div>
-        <div id="stepLogBox" class="log-box" style="margin-top:8px;">جاهز</div>
-      </div>
-
-      <div id="viewDesigner" class="view card hidden">
-        <strong>تواصل مع المصمم — محمد بلال</strong>
-        <div class="row" style="margin:10px 0;">
-          <button id="copyEmailBtn" class="btn-secondary" type="button">نسخ البريد</button>
-          <a class="btn-link btn-primary" href="mailto:mohmedbelal12345@gmail.com?subject=MedTrack">فتح البريد</a>
-        </div>
-        <select id="fbType">
-          <option value="اقتراح تطوير">اقتراح تطوير</option>
-          <option value="بلاغ مشكلة">بلاغ مشكلة</option>
-        </select>
-        <textarea id="fbMessage" placeholder="اكتب رسالتك..."></textarea>
-        <div class="row">
-          <button id="copyFbBtn" class="btn-secondary" style="flex:1;" type="button">نسخ</button>
-          <button id="sendFbWaBtn" class="btn-secondary" style="flex:1;" type="button">واتساب</button>
-          <button id="sendFbMailBtn" class="btn-primary" style="flex:1;" type="button">بريد</button>
+      <div id="viewDesigner" class="view hidden">
+        <div class="card">
+          <strong style="font-size:16px;">تواصل مع المصمم — محمد بلال</strong>
+          <p class="muted" style="margin:6px 0 12px;">للملاحظات، المقترحات، أو الإبلاغ عن أي مشكلة في التطبيق.</p>
+          <div class="row" style="margin-bottom:12px;">
+            <button id="copyEmailBtn" class="btn-secondary" type="button">نسخ البريد: mohmedbelal12345@gmail.com</button>
+            <a class="btn-link btn-primary" href="mailto:mohmedbelal12345@gmail.com?subject=MedTrack%20Feedback">فتح البريد</a>
+          </div>
+          <label>نوع الملاحظة</label>
+          <select id="fbType">
+            <option value="اقتراح تطوير">اقتراح تطوير</option>
+            <option value="بلاغ مشكلة">بلاغ مشكلة</option>
+            <option value="تعديل واجهة">تعديل واجهة</option>
+          </select>
+          <label>تفاصيل الرسالة</label>
+          <textarea id="fbMessage" placeholder="اكتب ملاحظتك أو المشكلة اللي واجهتك بالتفصيل..."></textarea>
+          <div class="row">
+            <button id="copyFbBtn" class="btn-secondary" style="flex:1;" type="button">نسخ الرسالة</button>
+            <button id="sendFbWaBtn" class="btn-secondary" style="flex:1;" type="button">إرسال واتساب</button>
+            <button id="sendFbMailBtn" class="btn-primary" style="flex:1;" type="button">إرسال بريد</button>
+          </div>
         </div>
       </div>
     </section>
   </main>
 
-  <nav id="bottomNav" class="bottom-nav hidden">
+  <nav id="bottomNav" class="bottom-nav hidden" aria-label="التنقل الرئيسي">
     <button class="nav-btn active" data-view="viewToday" type="button">اليوم</button>
     <button class="nav-btn" data-view="viewDoctors" type="button">الأطباء</button>
     <button class="nav-btn" data-view="viewAdd" type="button">إضافة</button>
@@ -178,7 +243,7 @@
     const SUPABASE_URL = 'https://hcwosdwznzchcnrhehtm.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_CrJ0SpJty_aeQMrnsWqA_w_3YwSG6va';
     const DESIGNER_EMAIL = 'mohmedbelal12345@gmail.com';
-    const DESIGNER_WHATSAPP = '201000000000';
+    const DESIGNER_WHATSAPP = '201003278567';
     const ADMIN_EMAIL = 'mohmedbelal12345@gmail.com';
     const SESSION_KEY = 'medtrack_session_v1';
 
@@ -187,52 +252,116 @@
     const authSection = document.getElementById('authSection');
     const appSection = document.getElementById('appSection');
     const bottomNav = document.getElementById('bottomNav');
-    const logs = [];
+    const stepLines = ['STEP 0: الصفحة اتحملت'];
     let alertTimer = null;
 
-    function logMsg(msg, type = 'info', banner = true) {
-      logs.push(`[${new Date().toLocaleTimeString('ar-EG',{hour12:false})}] ${msg}`);
-      if (stepLogBox) stepLogBox.textContent = logs.slice(-30).join('\n');
-      if (!banner) return;
+    function logStep(msg, type = 'info', showBanner = true) {
+      const time = new Date().toLocaleTimeString('ar-EG', { hour12:false });
+      stepLines.push(`[${time}] ${msg}`);
+      if (stepLogBox) stepLogBox.textContent = stepLines.slice(-50).join('\n');
+      if (!showBanner) return;
       alertBox.textContent = msg;
       alertBox.className = 'alert ' + type;
       clearTimeout(alertTimer);
-      if (type === 'ok') alertTimer = setTimeout(() => { alertBox.className = 'alert'; alertBox.textContent = ''; }, 3500);
+      if (type === 'ok') alertTimer = setTimeout(() => { alertBox.className = 'alert'; alertBox.textContent = ''; }, 3800);
     }
 
-    window.onerror = (m, s, l) => logMsg(`ERR@${l}: ${m}`, 'err', true);
-    window.onunhandledrejection = (e) => logMsg(`PROMISE: ${e.reason?.message || e.reason}`, 'err', true);
+    window.onerror = (m, s, l) => logStep(`ERR@${l}: ${m}`, 'err', true);
+    window.onunhandledrejection = (e) => logStep(`PROMISE ERR: ${e.reason?.message || e.reason}`, 'err', true);
 
+    // تسجيل Service Worker الحقيقي
     let deferredPrompt = null;
     const installBtn = document.getElementById('installBtn');
-    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; });
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    if (isStandalone) installBtn.classList.add('hidden');
+
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      navigator.serviceWorker.register('./sw.js', { scope: './' })
+        .then((reg) => logStep('PWA: SW مسجل (' + reg.scope + ')', 'ok', false))
+        .catch((err) => logStep('PWA SW ERR: ' + err.message, 'err', false));
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.classList.remove('hidden');
+      logStep('PWA: زر التثبيت التلقائي جاهز', 'ok', false);
+    });
+
     installBtn.onclick = async () => {
-      if (deferredPrompt) { deferredPrompt.prompt(); await deferredPrompt.userChoice.catch(()=>null); deferredPrompt = null; return; }
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice.catch(() => null);
+        deferredPrompt = null;
+        if (choice?.outcome === 'accepted') {
+          installBtn.classList.add('hidden');
+          logStep('تم تثبيت MedTrack على جهازك.', 'ok', true);
+        }
+        return;
+      }
       const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
-      logMsg(isIos ? 'على iPhone: اضغط Share ثم Add to Home Screen.' : 'من قائمة المتصفح (⋮) اختر "إضافة إلى الشاشة الرئيسية".', 'info', true);
+      logStep(
+        isIos
+          ? 'لتثبيت التطبيق على iPhone: اضغط Share ثم Add to Home Screen.'
+          : 'افتح قائمة المتصفح (⋮) واختر "تثبيت التطبيق" أو "إضافة إلى الشاشة الرئيسية".',
+        'info',
+        true
+      );
     };
 
+    window.addEventListener('appinstalled', () => {
+      installBtn.classList.add('hidden');
+      logStep('تم تثبيت MedTrack بنجاح.', 'ok', true);
+    });
+
     let sess = null;
-    try { sess = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null'); } catch (_) {}
-    function saveSession(s) { sess = s; try { s ? sessionStorage.setItem(SESSION_KEY, JSON.stringify(s)) : sessionStorage.removeItem(SESSION_KEY); } catch (_) {} }
+    try { sess = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null'); } catch (e) { logStep('SESSION READ ERR: ' + e.message, 'err', false); }
+
+    function saveSession(s) {
+      sess = s;
+      try { s ? sessionStorage.setItem(SESSION_KEY, JSON.stringify(s)) : sessionStorage.removeItem(SESSION_KEY); } catch (_) {}
+    }
+
+    async function refreshTokenIfNeeded() {
+      if (!sess?.refresh_token || !sess?.expires_at) return;
+      const nowSec = Math.floor(Date.now() / 1000);
+      if (sess.expires_at - nowSec > 90) return;
+      try {
+        const r = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', {
+          method:'POST',
+          headers:{ apikey:SUPABASE_KEY, 'Content-Type':'application/json', Authorization:'Bearer ' + SUPABASE_KEY },
+          body:JSON.stringify({ refresh_token:sess.refresh_token })
+        });
+        if (r.ok) {
+          const fresh = await r.json();
+          saveSession({ ...sess, ...fresh });
+          logStep('AUTH: تم تجديد الجلسة تلقائياً', 'ok', false);
+        }
+      } catch (_) {}
+    }
 
     async function api(path, opt = {}) {
+      if (!path.startsWith('/auth/v1/token')) await refreshTokenIfNeeded();
       const r = await fetch(SUPABASE_URL + path, {
         ...opt,
-        headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', Authorization: 'Bearer ' + (sess?.access_token || SUPABASE_KEY), ...(opt.headers || {}) }
+        headers:{ apikey:SUPABASE_KEY, 'Content-Type':'application/json', Authorization:'Bearer ' + (sess?.access_token || SUPABASE_KEY), ...(opt.headers || {}) }
       });
       const txt = await r.text();
       let j = null; try { j = txt ? JSON.parse(txt) : null; } catch (_) { j = txt; }
-      if (!r.ok) throw new Error(`${path} -> ${(j && (j.msg || j.message || j.error)) || r.status}`);
+      if (!r.ok) throw new Error(`${path} -> ${(j && (j.msg || j.message || j.error)) || ('HTTP ' + r.status)}`);
       return j;
     }
 
     function loadLeaflet() {
-      return new Promise((res, rej) => {
-        if (window.L) return res(window.L);
-        const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'; document.head.appendChild(css);
+      return new Promise((resolve, reject) => {
+        if (window.L) return resolve(window.L);
+        if (!document.getElementById('leafletCss')) {
+          const css = document.createElement('link'); css.id = 'leafletCss'; css.rel = 'stylesheet';
+          css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'; document.head.appendChild(css);
+        }
         const js = document.createElement('script'); js.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-        js.onload = () => res(window.L); js.onerror = () => rej(new Error('تعذر تحميل الخريطة')); document.head.appendChild(js);
+        js.onload = () => resolve(window.L); js.onerror = () => reject(new Error('تعذر تحميل الخريطة.'));
+        document.head.appendChild(js);
       });
     }
 
@@ -243,24 +372,27 @@
       document.querySelectorAll('.view').forEach(v => v.classList.toggle('hidden', v.id !== id));
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === id));
       if (id === 'viewDoctors' && mapVisible && map) setTimeout(() => map.invalidateSize(), 150);
+      window.scrollTo({ top:0, behavior:'smooth' });
     }
     document.querySelectorAll('.nav-btn').forEach(b => b.onclick = () => switchView(b.dataset.view));
+    document.getElementById('goDoctorsBtn').onclick = () => switchView('viewDoctors');
 
     const tabLogin = document.getElementById('tabLogin'), tabSignup = document.getElementById('tabSignup'), nameWrap = document.getElementById('nameWrap'), authSubmitBtn = document.getElementById('authSubmitBtn');
     tabLogin.onclick = () => { authMode = 'login'; tabLogin.classList.add('active'); tabSignup.classList.remove('active'); nameWrap.classList.add('hidden'); authSubmitBtn.textContent = 'دخول'; };
     tabSignup.onclick = () => { authMode = 'signup'; tabSignup.classList.add('active'); tabLogin.classList.remove('active'); nameWrap.classList.remove('hidden'); authSubmitBtn.textContent = 'إنشاء حساب'; };
 
     authSubmitBtn.onclick = async () => {
+      logStep('STEP 1: ضغطت دخول', 'info', false);
       const email = document.getElementById('authEmail').value.trim(), password = document.getElementById('authPassword').value, fullName = document.getElementById('authName').value.trim();
-      if (!email || !password) return logMsg('أدخل البريد وكلمة المرور.', 'err', true);
+      if (!email || !password) return logStep('أدخل البريد وكلمة المرور.', 'err', true);
       authSubmitBtn.disabled = true; authSubmitBtn.textContent = 'جاري الدخول...';
       try {
         const data = await api(authMode === 'login' ? '/auth/v1/token?grant_type=password' : '/auth/v1/signup', {
-          method: 'POST', body: JSON.stringify(authMode === 'login' ? { email, password } : { email, password, data: { full_name: fullName } })
+          method:'POST', body:JSON.stringify(authMode === 'login' ? { email, password } : { email, password, data:{ full_name:fullName } })
         });
-        if (data?.access_token) { saveSession(data); await bootSession(); logMsg('تم الدخول.', 'ok', true); }
-        else logMsg('راجع بريدك لتأكيد الحساب.', 'ok', true);
-      } catch (e) { logMsg('LOGIN: ' + e.message, 'err', true); }
+        if (data?.access_token) { saveSession(data); logStep('STEP 2: token 200 OK', 'ok', false); await bootSession(); logStep('مرحباً بك في MedTrack.', 'ok', true); }
+        else logStep('تم إنشاء الحساب. راجع بريدك لتأكيده.', 'ok', true);
+      } catch (e) { logStep('LOGIN ERR: ' + e.message, 'err', true); }
       finally { authSubmitBtn.disabled = false; authSubmitBtn.textContent = authMode === 'login' ? 'دخول' : 'إنشاء حساب'; }
     };
 
@@ -271,11 +403,11 @@
     document.getElementById('filterArea').oninput = renderDoctors;
     document.getElementById('filterTime').onchange = renderDoctors;
     document.getElementById('onlyRemBtn').onclick = (e) => { onlyRemaining = !onlyRemaining; e.target.classList.toggle('btn-primary', onlyRemaining); renderDoctors(); };
-    document.getElementById('toggleMapBtn').onclick = async () => { mapVisible = !mapVisible; document.getElementById('mapWrap').classList.toggle('hidden', !mapVisible); if (mapVisible) { try { await loadLeaflet(); renderDoctors(); } catch (e) { logMsg(e.message, 'err', true); } } };
-    document.getElementById('myLoc').onclick = () => navigator.geolocation?.getCurrentPosition(p => { userCoords = { lat: p.coords.latitude, lng: p.coords.longitude }; renderDoctors(); }, () => logMsg('تعذر تحديد الموقع.', 'err', true));
-    document.getElementById('pickGps').onclick = () => navigator.geolocation?.getCurrentPosition(p => { document.getElementById('docLat').value = p.coords.latitude.toFixed(6); document.getElementById('docLng').value = p.coords.longitude.toFixed(6); }, () => logMsg('تعذر التقاط GPS.', 'err', true));
+    document.getElementById('toggleMapBtn').onclick = async () => { mapVisible = !mapVisible; document.getElementById('mapWrap').classList.toggle('hidden', !mapVisible); if (mapVisible) { try { await loadLeaflet(); renderDoctors(); } catch (e) { logStep('MAP ERR: ' + e.message, 'err', true); } } };
+    document.getElementById('myLoc').onclick = () => navigator.geolocation?.getCurrentPosition(p => { userCoords = { lat:p.coords.latitude, lng:p.coords.longitude }; renderDoctors(); logStep('تم تحديث موقعك.', 'ok', true); }, () => logStep('تعذر تحديد الموقع.', 'err', true));
+    document.getElementById('pickGps').onclick = () => navigator.geolocation?.getCurrentPosition(p => { document.getElementById('docLat').value = p.coords.latitude.toFixed(6); document.getElementById('docLng').value = p.coords.longitude.toFixed(6); logStep('تم التقاط GPS.', 'ok', true); }, () => logStep('تعذر التقاط GPS.', 'err', true));
 
-    function resetDocForm() { editingId = null; document.getElementById('docFormTitle').textContent = 'إضافة طبيب'; document.getElementById('addDocBtn').textContent = 'حفظ الطبيب'; document.getElementById('cancelEditBtn').classList.add('hidden'); ['docName','docSpec','docArea','docPhone','docStart','docEnd','docLat','docLng'].forEach(id => document.getElementById(id).value = ''); }
+    function resetDocForm() { editingId = null; document.getElementById('docFormTitle').textContent = 'إضافة طبيب جديد'; document.getElementById('addDocBtn').textContent = 'حفظ الطبيب'; document.getElementById('cancelEditBtn').classList.add('hidden'); ['docName','docSpec','docArea','docPhone','docStart','docEnd','docLat','docLng'].forEach(id => document.getElementById(id).value = ''); }
     document.getElementById('cancelEditBtn').onclick = resetDocForm;
 
     window.startEditDoctor = (id) => {
@@ -286,15 +418,108 @@
       switchView('viewAdd');
     };
     window.deleteDoctor = async (id) => {
-      if (pendingDeleteId !== id) { pendingDeleteId = id; logMsg('اضغط حذف مرة أخرى للتأكيد.', 'info', true); setTimeout(() => { if (pendingDeleteId === id) pendingDeleteId = null; }, 5000); return; }
+      if (pendingDeleteId !== id) { pendingDeleteId = id; logStep('اضغط حذف مرة أخرى خلال 5 ثوانٍ للتأكيد.', 'info', true); setTimeout(() => { if (pendingDeleteId === id) pendingDeleteId = null; }, 5000); return; }
       pendingDeleteId = null;
-      try { await api(`/rest/v1/doctors?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' }); resetDocForm(); await loadDoctors(); } catch (e) { logMsg(e.message, 'err', true); }
+      try { await api(`/rest/v1/doctors?id=eq.${encodeURIComponent(id)}`, { method:'DELETE' }); resetDocForm(); logStep('تم حذف الطبيب.', 'ok', true); await loadDoctors(); } catch (e) { logStep('DELETE ERR: ' + e.message, 'err', true); }
     };
 
     document.getElementById('addDocBtn').onclick = async () => {
-      if (!currentUser) return logMsg('سجّل دخول أولاً.', 'err', true);
-      const name = document.getElementById('docName').value.trim(); if (!name) return logMsg('اكتب اسم الطبيب.', 'err', true);
+      if (!currentUser) return logStep('سجّل دخول أولاً.', 'err', true);
+      const name = document.getElementById('docName').value.trim(); if (!name) return logStep('اكتب اسم الطبيب.', 'err', true);
       const lat = parseFloat(document.getElementById('docLat').value), lng = parseFloat(document.getElementById('docLng').value);
-      const payload = { name, specialty: docSpec.value.trim(), area: docArea.value.trim(), phone: docPhone.value.trim() || null, work_start: docStart.value || null, work_end: docEnd.value || null, lat: Number.isFinite(lat) ? lat : null, lng: Number.isFinite(lng) ? lng : null, updated_by: currentUser.id };
+      const payload = { name, specialty:docSpec.value.trim(), area:docArea.value.trim(), phone:docPhone.value.trim()||null, work_start:docStart.value||null, work_end:docEnd.value||null, lat:Number.isFinite(lat)?lat:null, lng:Number.isFinite(lng)?lng:null, updated_by:currentUser.id };
       try {
-      
+        if (editingId) await api(`/rest/v1/doctors?id=eq.${encodeURIComponent(editingId)}`, { method:'PATCH', body:JSON.stringify(payload) });
+        else await api('/rest/v1/doctors', { method:'POST', headers:{ Prefer:'return=representation' }, body:JSON.stringify({ ...payload, created_by:currentUser.id }) });
+        resetDocForm(); logStep('تم حفظ الطبيب.', 'ok', true); await loadDoctors(); switchView('viewDoctors');
+      } catch (e) { logStep('SAVE DOC ERR: ' + e.message, 'err', true); }
+    };
+
+    async function bootSession() {
+      authSection.classList.remove('hidden'); appSection.classList.add('hidden'); bottomNav.classList.add('hidden');
+      if (!sess?.access_token) return;
+      currentUser = sess.user || null;
+      if (!currentUser) { try { currentUser = await api('/auth/v1/user'); } catch (e) { logStep('USER ERR: ' + e.message, 'err', false); } }
+      if (!currentUser) { saveSession(null); return; }
+      authSection.classList.add('hidden'); appSection.classList.remove('hidden'); bottomNav.classList.remove('hidden');
+      document.getElementById('logoutBtn').classList.remove('hidden');
+      const hn = document.getElementById('headerName'); hn.textContent = currentUser.email || 'مندوب'; hn.classList.remove('hidden');
+      logStep('STEP 3: فتح appSection لـ ' + (currentUser.email || ''), 'ok', false);
+      try {
+        const rows = await api(`/rest/v1/user_profiles?id=eq.${encodeURIComponent(currentUser.id)}&select=full_name,role`);
+        const prof = rows?.[0] || null;
+        isAdmin = (currentUser.email || '').toLowerCase() === ADMIN_EMAIL || prof?.role === 'admin';
+        if (prof?.full_name) hn.textContent = prof.full_name;
+        if (isAdmin) document.getElementById('adminRepFilter').classList.remove('hidden');
+      } catch (e) { logStep('PROFILE ERR: ' + e.message, 'err', false); }
+      await Promise.allSettled([loadDoctors(), loadStatuses(), loadReport()]);
+    }
+
+    async function loadDoctors() { try { doctors = await api('/rest/v1/doctors?select=*&order=created_at.desc') || []; } catch (e) { logStep('DOCS ERR: ' + e.message, 'err', true); doctors = []; } renderDoctors(); }
+    async function loadStatuses() { const today = new Date().toISOString().slice(0,10); todayStatuses = {}; try { const d = await api(`/rest/v1/doctor_availability_logs?select=*&day_key=eq.${today}&order=created_at.desc`) || []; d.forEach(r => { if (!todayStatuses[r.doctor_id]) todayStatuses[r.doctor_id] = r; }); } catch (e) { logStep('STATUS ERR: ' + e.message, 'err', false); } renderDoctors(); }
+
+    async function loadReport() {
+      if (!currentUser) return;
+      const filter = (isAdmin && adminRepFilter.value === 'all') ? '' : `&rep_id=eq.${encodeURIComponent(currentUser.id)}`;
+      try { visits = await api(`/rest/v1/doctor_visits?select=*,doctors(name)&order=visited_at.desc${filter}`) || []; } catch (e) { logStep('VISITS ERR: ' + e.message, 'err', true); visits = []; }
+      const today = new Date().toISOString().slice(0,10);
+      const visitedIds = new Set(visits.filter(v => (v.visited_at||'').slice(0,10) === today).map(v => v.doctor_id));
+      const due = visits.filter(v => v.next_visit_date === today);
+      const rem = due.filter(v => !visitedIds.has(v.doctor_id));
+      remainingIds = new Set(rem.map(v => v.doctor_id));
+      const avg = visits.length ? Math.round(visits.reduce((s,v) => s + (v.engagement_score||0), 0) / visits.length) : 0;
+      statVisited.textContent = visitedIds.size; statDue.textContent = due.length; statRem.textContent = rem.length; statAvg.textContent = avg + '%';
+      reminderText.textContent = rem.length ? 'باقي لك اليوم: ' + rem.map(v => v.doctors?.name || 'طبيب').join('، ') : 'لا توجد زيارات متبقية متأخرة اليوم.';
+      remainingList.innerHTML = rem.length ? rem.map(v => `<div class="doc-item"><div class="row"><strong>${v.doctors?.name||'طبيب'}</strong><span class="badge warn">موعد اليوم</span></div><div class="muted">${v.notes||'بدون ملاحظات'}</div></div>`).join('') : '<div class="muted" style="margin-top:8px;">كل مواعيد اليوم منجزة.</div>';
+      visitsList.innerHTML = visits.slice(0,10).map(v => `<div class="doc-item"><div class="row"><strong>${v.doctors?.name||'طبيب'}</strong><span class="badge">تفاعل ${v.engagement_score}%</span></div><div class="muted">${v.notes||'بدون ملاحظات'}</div><div class="muted">الموعد القادم: ${v.next_visit_date||'غير محدد'}</div></div>`).join('') || '<div class="muted">لا توجد زيارات.</div>';
+      renderDoctors();
+    }
+
+    function distKm(a,b){ if(!a||!b||a.lat==null||a.lng==null||b.lat==null||b.lng==null) return 9999; const R=6371,dLat=(b.lat-a.lat)*Math.PI/180,dLng=(b.lng-a.lng)*Math.PI/180; const x=Math.sin(dLat/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLng/2)**2; return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x)); }
+    function renderMap(list){ if(!mapVisible||!window.L) return; try{ if(!map){map=L.map('map').setView([31.2156,29.9553],12);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);markersLayer=L.layerGroup().addTo(map);} markersLayer.clearLayers(); list.forEach(d=>{if(d.lat!=null&&d.lng!=null)L.marker([d.lat,d.lng]).bindPopup(`<b>${d.name}</b><br>${d.area||''}`).addTo(markersLayer);}); if(userCoords)map.setView([userCoords.lat,userCoords.lng],13); setTimeout(()=>map&&map.invalidateSize(),150);}catch(_){} }
+
+    function renderDoctors() {
+      const q = filterArea.value.trim().toLowerCase(), t = filterTime.value;
+      const list = doctors.filter(d => (!onlyRemaining||remainingIds.has(d.id)) && (!q||`${d.name} ${d.specialty} ${d.area}`.toLowerCase().includes(q)) && (!t||((!d.work_start||d.work_start<=t)&&(!d.work_end||d.work_end>=t))))
+        .map(d => { const v = visits.find(x => x.doctor_id === d.id); return { ...d, dist:distKm(userCoords,d), eng:v?v.engagement_score:0 }; })
+        .sort((a,b) => sortMode === 'engagement' ? b.eng - a.eng || a.dist - b.dist : a.dist - b.dist || b.eng - a.eng);
+      renderMap(list);
+      doctorsList.innerHTML = list.map(d => {
+        const hours = (d.work_start||d.work_end) ? ` · ${d.work_start||'?'} - ${d.work_end||'?'}` : '';
+        const maps = (d.lat!=null&&d.lng!=null) ? `<a class="btn-link btn-secondary" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${d.lat},${d.lng}">خرائط</a>` : '';
+        const ph = (d.phone||'').replace(/\D/g,'');
+        const wa = ph ? `<a class="btn-link btn-secondary" target="_blank" rel="noopener" href="https://wa.me/${ph}">واتساب</a>` : '';
+        return `<div class="doc-item"><div class="row"><strong>${d.name}</strong><div style="display:flex;gap:6px;flex-wrap:wrap;"><span class="badge ${d.eng>=70?'':'warn'}">${userCoords&&d.dist<9000?d.dist.toFixed(1)+' كم · ':''}تفاعل ${d.eng}%</span>${maps}${wa}<button class="btn-secondary" type="button" onclick="startEditDoctor('${d.id}')">تعديل</button><button class="btn-danger" type="button" onclick="deleteDoctor('${d.id}')">حذف</button></div></div><div class="muted">${d.specialty||'—'} · ${d.area||'—'}${hours} · حالة اليوم: <strong>${todayStatuses[d.id]?.status_text||'لم تُحدّث'}</strong></div><div class="row"><button class="btn-secondary" type="button" onclick="quickStatus('${d.id}','موجود')">موجود</button><button class="btn-secondary" type="button" onclick="quickStatus('${d.id}','معتذر')">معتذر</button><button class="btn-secondary" type="button" onclick="quickStatus('${d.id}','هيجي متأخر')">هيجي متأخر</button><input id="st_${d.id}" placeholder="حالة مخصصة" style="margin:0;flex:1;min-width:130px;" /><button class="btn-secondary" type="button" onclick="saveStatus('${d.id}')">حفظ</button></div><div class="row"><input id="note_${d.id}" placeholder="ملخص الزيارة" style="margin:0;flex:1;min-width:140px;" /><input id="next_${d.id}" type="date" style="margin:0;width:auto;" /><input id="eng_${d.id}" type="number" min="0" max="100" value="${d.eng||60}" style="margin:0;width:82px;" /><button class="btn-primary" type="button" onclick="saveVisit('${d.id}')">حفظ زيارة</button></div></div>`;
+      }).join('') || '<div class="muted">لا يوجد أطباء.</div>';
+    }
+
+    async function insertStatus(id, text){ if(!currentUser)return logStep('سجّل دخول أولاً.','err',true); try{await api('/rest/v1/doctor_availability_logs',{method:'POST',body:JSON.stringify({doctor_id:id,user_id:currentUser.id,day_key:new Date().toISOString().slice(0,10),status_text:text,status_type:'info'})});logStep('تم حفظ الحالة: '+text,'ok',true);await loadStatuses();}catch(e){logStep('STATUS ERR: '+e.message,'err',true);} }
+    window.quickStatus = (id,t) => insertStatus(id,t);
+    window.saveStatus = async (id) => { const t = document.getElementById('st_'+id).value.trim(); if(t) await insertStatus(id,t); };
+    window.saveVisit = async (id) => { if(!currentUser)return logStep('سجّل دخول أولاً.','err',true); const notes=document.getElementById('note_'+id).value.trim(), next_visit_date=document.getElementById('next_'+id).value||null, engagement_score=Math.max(0,Math.min(100,parseInt(document.getElementById('eng_'+id).value||'50',10))); try{await api('/rest/v1/doctor_visits',{method:'POST',body:JSON.stringify({doctor_id:id,rep_id:currentUser.id,notes,next_visit_date,engagement_score})});logStep('تم حفظ الزيارة.','ok',true);await loadReport();}catch(e){logStep('VISIT ERR: '+e.message,'err',true);} };
+
+    // فحص شامل للـ PWA والجلسة والجداول
+    document.getElementById('runTestsBtn').onclick = async () => {
+      logStep('TEST 1: فحص manifest.webmanifest...', 'info', true);
+      try { const m = await fetch('./manifest.webmanifest'); logStep('MANIFEST: HTTP ' + m.status, m.ok ? 'ok' : 'err', false); } catch (e) { logStep('MANIFEST ERR: ' + e.message, 'err', false); }
+      try { const s = await fetch('./sw.js'); logStep('SW FILE: HTTP ' + s.status, s.ok ? 'ok' : 'err', false); } catch (e) { logStep('SW FILE ERR: ' + e.message, 'err', false); }
+      if (!currentUser) return logStep('TEST: غير مسجل دخول', 'info', true);
+      for (const tbl of ['user_profiles', 'doctors', 'doctor_availability_logs', 'doctor_visits']) {
+        try { await api(`/rest/v1/${tbl}?select=*&limit=1`); logStep(`TABLE ${tbl}: OK`, 'ok', false); }
+        catch (e) { logStep(`TABLE ${tbl}: ${e.message}`, 'err', false); }
+      }
+      logStep('انتهى الفحص الكامل — راجع السجل.', 'ok', true);
+    };
+
+    document.getElementById('copySummaryBtn').onclick = async () => { const txt = `ملخص MedTrack: زرتهم ${statVisited.textContent} | مواعيد ${statDue.textContent} | متبقي ${statRem.textContent} | متوسط التفاعل ${statAvg.textContent}`; try{await navigator.clipboard.writeText(txt);logStep('تم نسخ ملخص اليوم.','ok',true);}catch(_){logStep(txt,'info',true);} };
+    document.getElementById('clearStepBtn').onclick = () => { stepLines.length=0; stepLogBox.textContent=''; };
+    document.getElementById('copyEmailBtn').onclick = async () => { try{await navigator.clipboard.writeText(DESIGNER_EMAIL);logStep('تم نسخ البريد.','ok',true);}catch(_){} };
+    const buildFb = () => `[MedTrack - ${fbType.value}]\nالمستخدم: ${currentUser?.email||'غير مسجل'}\nالرسالة: ${fbMessage.value.trim()}`;
+    document.getElementById('copyFbBtn').onclick = async () => { if(!fbMessage.value.trim())return logStep('اكتب الرسالة أولاً.','err',true); try{await navigator.clipboard.writeText(buildFb());logStep('تم نسخ الرسالة.','ok',true);}catch(_){} };
+    document.getElementById('sendFbWaBtn').onclick = () => { if(!fbMessage.value.trim())return logStep('اكتب الرسالة أولاً.','err',true); window.open(`https://wa.me/${DESIGNER_WHATSAPP}?text=${encodeURIComponent(buildFb())}`,'_blank','noopener'); };
+    document.getElementById('sendFbMailBtn').onclick = () => { if(!fbMessage.value.trim())return logStep('اكتب الرسالة أولاً.','err',true); location.href=`mailto:${DESIGNER_EMAIL}?subject=${encodeURIComponent('MedTrack - '+fbType.value)}&body=${encodeURIComponent(buildFb())}`; };
+
+    bootSession();
+  </script>
+</body>
+</html>
