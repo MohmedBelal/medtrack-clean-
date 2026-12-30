@@ -5,70 +5,444 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MedTrack</title>
   <style>
-    body{margin:0;font-family:system-ui,sans-serif;background:#f4f6f5;color:#132a24}
-    header{background:#0f6b53;color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
-    .wrap{max-width:440px;margin:24px auto;background:#fff;border:1px solid #dce5e1;border-radius:14px;padding:16px}
-    input,button{width:100%;padding:11px;margin-bottom:10px;border-radius:10px;font-size:14px;box-sizing:border-box}
-    input{border:1px solid #cfd9d5}
-    button{border:0;background:#0f6b53;color:#fff;font-weight:700;cursor:pointer}
-    #msg{padding:10px;border-radius:10px;margin-bottom:10px;display:none;white-space:pre-wrap}
-    .ok{background:#d1fae5;color:#065f46;display:block!important}
-    .err{background:#fee2e2;color:#991b1b;display:block!important}
-    .hide{display:none!important}
+    :root { --bg:#f4f6f5; --card:#fff; --ink:#132a24; --muted:#5c726b; --brand:#0f6b53; --line:#dce5e1; --warn:#b45309; --ok:#0f766e; --err:#b91c1c; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--ink); }
+    header { background:var(--brand); color:#fff; padding:12px 16px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .container { max-width:960px; margin:16px auto; padding:0 14px 48px; display:grid; gap:14px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:12px; }
+    input, select { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:10px; font-size:14px; margin-bottom:10px; background:#fff; }
+    button { border:0; border-radius:10px; padding:9px 13px; font-weight:700; cursor:pointer; font-size:13px; }
+    .btn-primary { background:var(--brand); color:#fff; }
+    .btn-secondary { background:#e7efec; color:var(--ink); }
+    .btn-danger { background:#fee2e2; color:var(--err); }
+    .btn-light { background:#fff; color:var(--brand); padding:7px 12px; }
+    .w-full { width:100%; }
+    .tabs { display:flex; gap:8px; margin-bottom:12px; }
+    .tab { flex:1; background:#e7efec; color:var(--ink); }
+    .tab.active { background:var(--brand); color:#fff; }
+    .alert { padding:10px 12px; border-radius:10px; background:#fef3c7; color:#78350f; font-size:13px; display:none; white-space:pre-wrap; word-break:break-word; }
+    .alert.ok { background:#d1fae5; color:#065f46; }
+    .alert.err { background:#fee2e2; color:#991b1b; }
+    .hidden { display:none !important; }
+    .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin-top:10px; }
+    .stat { background:#f7faf9; border:1px solid var(--line); border-radius:12px; padding:12px; }
+    .stat strong { display:block; font-size:22px; color:var(--brand); }
+    .doc-item { border:1px solid var(--line); border-radius:12px; padding:12px; margin-top:10px; display:grid; gap:8px; }
+    .row { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+    .grid-2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; }
+    .muted { color:var(--muted); font-size:13px; }
+    .badge { padding:3px 9px; border-radius:999px; font-size:12px; font-weight:700; background:#ccfbf1; color:var(--ok); }
+    .badge.warn { background:#fef3c7; color:var(--warn); }
+    #mapWrap { margin-top:10px; }
+    #map { height:260px; border-radius:12px; border:1px solid var(--line); }
   </style>
 </head>
 <body>
-  <header><strong>MedTrack</strong><button id="outBtn" class="hide" style="width:auto;margin:0;background:#fff;color:#0f6b53;padding:6px 12px">خروج</button></header>
-  <div class="wrap">
-    <div id="msg"></div>
-    <div id="loginBox">
-      <input id="email" type="email" placeholder="البريد الإلكتروني" />
-      <input id="pass" type="password" placeholder="كلمة المرور" />
-      <button id="loginBtn" type="button">دخول</button>
+  <header>
+    <strong style="font-size:18px;">MedTrack</strong>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span id="headerName" style="font-size:13px;" class="hidden"></span>
+      <button id="logoutBtn" class="btn-light hidden" type="button">خروج</button>
     </div>
-    <div id="appBox" class="hide">
-      <p id="who"></p>
-      <button id="loadDocsBtn" type="button">تحميل الأطباء</button>
-      <pre id="docsOut" style="background:#f7faf9;padding:10px;border-radius:10px;white-space:pre-wrap"></pre>
-    </div>
-  </div>
+  </header>
+
+  <main class="container">
+    <div id="alertBox" class="alert"></div>
+
+    <section id="authSection" class="card" style="max-width:440px;margin:20px auto;width:100%;">
+      <div class="tabs">
+        <button id="tabLogin" class="tab active" type="button">دخول</button>
+        <button id="tabSignup" class="tab" type="button">حساب جديد</button>
+      </div>
+      <div id="nameWrap" class="hidden">
+        <label>الاسم الكامل</label>
+        <input id="authName" type="text" placeholder="اكتب اسمك" />
+      </div>
+      <label>البريد الإلكتروني</label>
+      <input id="authEmail" type="email" autocomplete="email" />
+      <label>كلمة المرور</label>
+      <input id="authPassword" type="password" autocomplete="current-password" />
+      <button id="authSubmitBtn" class="btn-primary w-full" type="button">دخول</button>
+    </section>
+
+    <section id="appSection" class="hidden">
+      <div class="card">
+        <div class="row">
+          <strong>تقريري الشخصي اليومي</strong>
+          <select id="adminRepFilter" class="hidden" style="width:auto;margin:0;">
+            <option value="mine">تقريري أنا فقط</option>
+            <option value="all">كل المندوبين (أدمن)</option>
+          </select>
+        </div>
+        <div class="stats">
+          <div class="stat"><span class="muted">زرتهم اليوم</span><strong id="statVisited">0</strong></div>
+          <div class="stat"><span class="muted">مواعيد اليوم</span><strong id="statDue">0</strong></div>
+          <div class="stat"><span class="muted">المتبقي اليوم</span><strong id="statRem">0</strong></div>
+          <div class="stat"><span class="muted">متوسط التفاعل</span><strong id="statAvg">0%</strong></div>
+        </div>
+        <div id="reminderText" class="muted" style="margin-top:10px;"></div>
+        <div id="visitsList" style="margin-top:10px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <strong>الأطباء والجولات</strong>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="toggleMapBtn" class="btn-secondary" type="button">إظهار الخريطة</button>
+            <button id="sortGeo" class="btn-secondary" type="button">الأقرب</button>
+            <button id="sortEng" class="btn-secondary" type="button">الأعلى تفاعلاً</button>
+            <button id="myLoc" class="btn-secondary" type="button">موقعي</button>
+          </div>
+        </div>
+        <div id="mapWrap" class="hidden"><div id="map"></div></div>
+        <div class="grid-2" style="margin-top:10px;">
+          <input id="filterArea" placeholder="بحث بالاسم أو التخصص أو المنطقة" style="margin:0;" />
+          <input id="filterTime" type="time" title="متاح عند الساعة" style="margin:0;" />
+        </div>
+        <div id="doctorsList"></div>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <strong id="docFormTitle">إضافة طبيب جديد</strong>
+          <button id="cancelEditBtn" class="btn-secondary hidden" type="button">إلغاء التعديل</button>
+        </div>
+        <div class="grid-2" style="margin-top:10px;">
+          <input id="docName" placeholder="اسم الطبيب" style="margin:0;" />
+          <input id="docSpec" placeholder="التخصص" style="margin:0;" />
+          <input id="docArea" placeholder="المنطقة / العنوان" style="margin:0;" />
+          <input id="docStart" type="time" style="margin:0;" />
+          <input id="docEnd" type="time" style="margin:0;" />
+          <input id="docLat" type="number" step="any" placeholder="Lat (اختياري)" style="margin:0;" />
+          <input id="docLng" type="number" step="any" placeholder="Lng (اختياري)" style="margin:0;" />
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <button id="pickGps" class="btn-secondary" type="button">التقاط إحداثياتي</button>
+          <button id="addDocBtn" class="btn-primary" style="flex:1;" type="button">حفظ الطبيب</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
   <script>
-    const URL='https://hcwosdwznzchcnrhehtm.supabase.co';
-    const KEY='sb_publishable_CrJ0SpJty_aeQMrnsWqA_w_3YwSG6va';
-    const msg=document.getElementById('msg');
-    let sess=null;
-    try{sess=JSON.parse(sessionStorage.getItem('mt_s')||'null')}catch(_){}
-    const show=(t,ok)=>{msg.textContent=t;msg.className=ok?'ok':'err'};
-    async function callApi(p,opt={}){
-      const h={'apikey':KEY,'Content-Type':'application/json','Authorization':'Bearer '+(sess?.access_token||KEY),...(opt.headers||{})};
-      const r=await fetch(URL+p,{...opt,headers:h});
-      const txt=await r.text(); let j=null; try{j=JSON.parse(txt)}catch(_){}
-      if(!r.ok) throw new Error(j?.msg||j?.message||txt||r.status);
-      return j;
+    const SUPABASE_URL = 'https://hcwosdwznzchcnrhehtm.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_CrJ0SpJty_aeQMrnsWqA_w_3YwSG6va';
+    const ADMIN_EMAIL = 'mohmedbelal12345@gmail.com';
+    const SESSION_KEY = 'medtrack_session_v1';
+
+    const alertBox = document.getElementById('alertBox');
+    function showAlert(msg, type = '') {
+      alertBox.textContent = msg;
+      alertBox.className = 'alert ' + type;
+      alertBox.style.display = msg ? 'block' : 'none';
     }
-    function sync(){
-      const u=sess?.user;
-      document.getElementById('loginBox').classList.toggle('hide',!!u);
-      document.getElementById('appBox').classList.toggle('hide',!u);
-      document.getElementById('outBtn').classList.toggle('hide',!u);
-      if(u) document.getElementById('who').textContent='داخل باسم: '+u.email;
+
+    let sess = null;
+    try { sess = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null'); } catch (_) {}
+
+    function saveSession(s) {
+      sess = s;
+      try {
+        if (s) sessionStorage.setItem(SESSION_KEY, JSON.stringify(s));
+        else sessionStorage.removeItem(SESSION_KEY);
+      } catch (_) {}
     }
-    document.getElementById('loginBtn').onclick=async()=>{
-      const e=document.getElementById('email').value.trim(), p=document.getElementById('pass').value;
-      if(!e||!p) return show('اكتب البريد وكلمة المرور',false);
-      show('جاري الدخول...',true);
-      try{
-        sess=await callApi('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:e,password:p})});
-        try{sessionStorage.setItem('mt_s',JSON.stringify(sess))}catch(_){}
-        show('تم الدخول!',true); sync();
-      }catch(err){show('فشل: '+err.message,false)}
+
+    async function api(path, opt = {}) {
+      const headers = {
+        'apikey': SUPABASE_KEY,
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + (sess?.access_token || SUPABASE_KEY),
+        ...(opt.headers || {})
+      };
+      const r = await fetch(SUPABASE_URL + path, { ...opt, headers });
+      const text = await r.text();
+      let data = null;
+      try { data = text ? JSON.parse(text) : null; } catch (_) { data = text; }
+      if (!r.ok) {
+        const msg = (data && (data.msg || data.message || data.error_description || data.error)) || ('HTTP ' + r.status);
+        throw new Error(msg);
+      }
+      return data;
+    }
+
+    function loadLeaflet() {
+      return new Promise((resolve, reject) => {
+        if (window.L) return resolve(window.L);
+        if (!document.getElementById('leafletCss')) {
+          const css = document.createElement('link');
+          css.id = 'leafletCss';
+          css.rel = 'stylesheet';
+          css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+          document.head.appendChild(css);
+        }
+        const existing = document.getElementById('leafletJs');
+        if (existing) {
+          existing.addEventListener('load', () => resolve(window.L));
+          existing.addEventListener('error', () => reject(new Error('تعذر تحميل خريطة Leaflet')));
+          return;
+        }
+        const js = document.createElement('script');
+        js.id = 'leafletJs';
+        js.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+        js.onload = () => resolve(window.L);
+        js.onerror = () => reject(new Error('تعذر تحميل خريطة Leaflet'));
+        document.head.appendChild(js);
+      });
+    }
+
+    const tabLogin = document.getElementById('tabLogin');
+    const tabSignup = document.getElementById('tabSignup');
+    const nameWrap = document.getElementById('nameWrap');
+    const authName = document.getElementById('authName');
+    const authEmail = document.getElementById('authEmail');
+    const authPassword = document.getElementById('authPassword');
+    const authSubmitBtn = document.getElementById('authSubmitBtn');
+    const authSection = document.getElementById('authSection');
+    const appSection = document.getElementById('appSection');
+    const headerName = document.getElementById('headerName');
+    const logoutBtn = document.getElementById('logoutBtn');
+    const adminRepFilter = document.getElementById('adminRepFilter');
+    const statVisited = document.getElementById('statVisited');
+    const statDue = document.getElementById('statDue');
+    const statRem = document.getElementById('statRem');
+    const statAvg = document.getElementById('statAvg');
+    const reminderText = document.getElementById('reminderText');
+    const visitsList = document.getElementById('visitsList');
+    const toggleMapBtn = document.getElementById('toggleMapBtn');
+    const mapWrap = document.getElementById('mapWrap');
+    const sortGeo = document.getElementById('sortGeo');
+    const sortEng = document.getElementById('sortEng');
+    const myLoc = document.getElementById('myLoc');
+    const filterArea = document.getElementById('filterArea');
+    const filterTime = document.getElementById('filterTime');
+    const doctorsList = document.getElementById('doctorsList');
+    const docFormTitle = document.getElementById('docFormTitle');
+    const cancelEditBtn = document.getElementById('cancelEditBtn');
+    const docName = document.getElementById('docName');
+    const docSpec = document.getElementById('docSpec');
+    const docArea = document.getElementById('docArea');
+    const docStart = document.getElementById('docStart');
+    const docEnd = document.getElementById('docEnd');
+    const docLat = document.getElementById('docLat');
+    const docLng = document.getElementById('docLng');
+    const pickGps = document.getElementById('pickGps');
+    const addDocBtn = document.getElementById('addDocBtn');
+
+    let authMode = 'login', currentUser = null, isAdmin = false, sortMode = 'geo', userCoords = null;
+    let doctors = [], todayStatuses = {}, visits = [];
+    let map = null, markersLayer = null, mapVisible = false, editingDoctorId = null, pendingDeleteId = null;
+
+    tabLogin.addEventListener('click', () => {
+      authMode = 'login';
+      tabLogin.classList.add('active'); tabSignup.classList.remove('active');
+      nameWrap.classList.add('hidden'); authSubmitBtn.textContent = 'دخول';
+    });
+    tabSignup.addEventListener('click', () => {
+      authMode = 'signup';
+      tabSignup.classList.add('active'); tabLogin.classList.remove('active');
+      nameWrap.classList.remove('hidden'); authSubmitBtn.textContent = 'إنشاء حساب';
+    });
+
+    authSubmitBtn.addEventListener('click', async () => {
+      const email = authEmail.value.trim();
+      const password = authPassword.value;
+      const fullName = authName.value.trim();
+      if (!email || !password) return showAlert('أدخل البريد وكلمة المرور.', 'err');
+
+      const prev = authSubmitBtn.textContent;
+      authSubmitBtn.disabled = true;
+      authSubmitBtn.textContent = 'جاري الدخول...';
+      showAlert('جاري التحقق من الحساب...');
+
+      try {
+        if (authMode === 'login') {
+          const data = await api('/auth/v1/token?grant_type=password', {
+            method: 'POST',
+            body: JSON.stringify({ email, password })
+          });
+          saveSession(data);
+          showAlert('تم الدخول بنجاح!', 'ok');
+          await bootSession();
+        } else {
+          const data = await api('/auth/v1/signup', {
+            method: 'POST',
+            body: JSON.stringify({ email, password, data: { full_name: fullName } })
+          });
+          if (data?.access_token) {
+            saveSession(data);
+            showAlert('تم إنشاء الحساب والدخول!', 'ok');
+            await bootSession();
+          } else {
+            showAlert('تم إنشاء الحساب. راجع بريدك لتأكيده ثم سجّل دخول.', 'ok');
+          }
+        }
+      } catch (e) {
+        showAlert('فشل الدخول: ' + e.message, 'err');
+      } finally {
+        authSubmitBtn.disabled = false;
+        authSubmitBtn.textContent = prev;
+      }
+    });
+
+    logoutBtn.addEventListener('click', () => {
+      saveSession(null);
+      location.reload();
+    });
+
+    adminRepFilter.addEventListener('change', loadReport);
+    sortGeo.addEventListener('click', () => { sortMode = 'geo'; renderDoctors(); });
+    sortEng.addEventListener('click', () => { sortMode = 'engagement'; renderDoctors(); });
+    filterArea.addEventListener('input', renderDoctors);
+    filterTime.addEventListener('change', renderDoctors);
+
+    toggleMapBtn.addEventListener('click', async () => {
+      mapVisible = !mapVisible;
+      mapWrap.classList.toggle('hidden', !mapVisible);
+      toggleMapBtn.textContent = mapVisible ? 'إخفاء الخريطة' : 'إظهار الخريطة';
+      if (mapVisible) {
+        try {
+          await loadLeaflet();
+          renderDoctors();
+        } catch (e) {
+          showAlert(e.message, 'err');
+        }
+      }
+    });
+
+    myLoc.addEventListener('click', () => {
+      if (!navigator.geolocation) return showAlert('GPS غير متاح.', 'err');
+      navigator.geolocation.getCurrentPosition(p => {
+        userCoords = { lat: p.coords.latitude, lng: p.coords.longitude };
+        renderDoctors();
+      }, () => showAlert('تعذر تحديد الموقع.', 'err'));
+    });
+
+    pickGps.addEventListener('click', () => {
+      if (!navigator.geolocation) return showAlert('GPS غير متاح.', 'err');
+      navigator.geolocation.getCurrentPosition(p => {
+        docLat.value = p.coords.latitude.toFixed(6);
+        docLng.value = p.coords.longitude.toFixed(6);
+        showAlert('تم التقاط الإحداثيات.', 'ok');
+      }, () => showAlert('تعذر التقاط الإحداثيات.', 'err'));
+    });
+
+    function resetDoctorForm() {
+      editingDoctorId = null;
+      docFormTitle.textContent = 'إضافة طبيب جديد';
+      addDocBtn.textContent = 'حفظ الطبيب';
+      cancelEditBtn.classList.add('hidden');
+      [docName, docSpec, docArea, docStart, docEnd, docLat, docLng].forEach(el => { el.value = ''; });
+    }
+    cancelEditBtn.addEventListener('click', resetDoctorForm);
+
+    window.startEditDoctor = (id) => {
+      const d = doctors.find(x => x.id === id);
+      if (!d) return;
+      editingDoctorId = id;
+      docFormTitle.textContent = 'تعديل بيانات الطبيب';
+      addDocBtn.textContent = 'تحديث الطبيب';
+      cancelEditBtn.classList.remove('hidden');
+      docName.value = d.name || '';
+      docSpec.value = d.specialty || '';
+      docArea.value = d.area || '';
+      docStart.value = d.work_start || '';
+      docEnd.value = d.work_end || '';
+      docLat.value = d.lat ?? '';
+      docLng.value = d.lng ?? '';
+      docName.scrollIntoView({ behavior: 'smooth', block: 'center' });
     };
-    document.getElementById('outBtn').onclick=()=>{sess=null;try{sessionStorage.removeItem('mt_s')}catch(_){};sync()};
-    document.getElementById('loadDocsBtn').onclick=async()=>{
-      try{const d=await callApi('/rest/v1/doctors?select=id,name,area&limit=20');document.getElementById('docsOut').textContent=JSON.stringify(d,null,2)}
-      catch(err){document.getElementById('docsOut').textContent='خطأ: '+err.message}
+
+    window.deleteDoctor = async (id) => {
+      if (pendingDeleteId !== id) {
+        pendingDeleteId = id;
+        showAlert('اضغط حذف مرة أخرى خلال ثوانٍ لتأكيد حذف الطبيب.', 'err');
+        setTimeout(() => { if (pendingDeleteId === id) pendingDeleteId = null; }, 5000);
+        return;
+      }
+      pendingDeleteId = null;
+      try {
+        await api(`/rest/v1/doctors?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
+        if (editingDoctorId === id) resetDoctorForm();
+        showAlert('تم حذف الطبيب.', 'ok');
+        await loadDoctors();
+      } catch (e) {
+        showAlert('خطأ الحذف: ' + e.message, 'err');
+      }
     };
-    sync();
-  </script>
-</body>
-</html>
+
+    addDocBtn.addEventListener('click', async () => {
+      if (!currentUser) return showAlert('سجّل دخول أولاً.', 'err');
+      const name = docName.value.trim();
+      if (!name) return showAlert('اكتب اسم الطبيب.', 'err');
+      const latVal = parseFloat(docLat.value);
+      const lngVal = parseFloat(docLng.value);
+      const payload = {
+        name,
+        specialty: docSpec.value.trim(),
+        area: docArea.value.trim(),
+        work_start: docStart.value || null,
+        work_end: docEnd.value || null,
+        lat: Number.isFinite(latVal) ? latVal : null,
+        lng: Number.isFinite(lngVal) ? lngVal : null,
+        updated_by: currentUser.id
+      };
+      try {
+        if (editingDoctorId) {
+          await api(`/rest/v1/doctors?id=eq.${encodeURIComponent(editingDoctorId)}`, {
+            method: 'PATCH',
+            body: JSON.stringify(payload)
+          });
+        } else {
+          await api('/rest/v1/doctors', {
+            method: 'POST',
+            headers: { 'Prefer': 'return=representation' },
+            body: JSON.stringify({ ...payload, created_by: currentUser.id })
+          });
+        }
+        resetDoctorForm();
+        showAlert('تم حفظ بيانات الطبيب.', 'ok');
+        await loadDoctors();
+      } catch (e) {
+        showAlert('خطأ الحفظ: ' + e.message, 'err');
+      }
+    });
+
+    async function bootSession() {
+      if (!sess?.access_token) {
+        authSection.classList.remove('hidden');
+        appSection.classList.add('hidden');
+        return;
+      }
+      try {
+        currentUser = sess.user || await api('/auth/v1/user');
+      } catch (_) {
+        saveSession(null);
+        authSection.classList.remove('hidden');
+        appSection.classList.add('hidden');
+        return;
+      }
+
+      let prof = null;
+      try {
+        const rows = await api(`/rest/v1/user_profiles?id=eq.${encodeURIComponent(currentUser.id)}&select=full_name,role`);
+        prof = rows?.[0] || null;
+      } catch (_) {}
+
+      isAdmin = (currentUser.email || '').toLowerCase() === ADMIN_EMAIL || prof?.role === 'admin';
+      headerName.textContent = prof?.full_name || currentUser.user_metadata?.full_name || 'مندوب';
+      headerName.classList.remove('hidden');
+      logoutBtn.classList.remove('hidden');
+      if (isAdmin) adminRepFilter.classList.remove('hidden');
+
+      authSection.classList.add('hidden');
+      appSection.classList.remove('hidden');
+      await Promise.allSettled([loadDoctors(), loadStatuses(), loadReport()]);
+    }
+
+    async function loadDoctors() {
+      try {
+        doctors = await api('/rest/v1/doctors?select=*&order=created_at.desc') || [];
+      } catch (e) {
+        showAlert('خطأ تحميل الأطباء: ' + e.message, 'err')
