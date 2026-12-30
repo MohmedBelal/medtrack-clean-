@@ -3,25 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#2F5945" />
+  <meta name="theme-color" content="#0f6b53" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="MedTrack" />
-
-  <!-- الأيقونات الجديدة والـ Manifest -->
   <link rel="manifest" href="./icons/manifest.json" />
   <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
-
   <title>MedTrack</title>
   <style>
     :root {
-      --bg:#f4f2ea; --card:#ffffff; --ink:#102a23; --muted:#5a7069;
-      --brand:#2f5945; --brand-2:#1f3d2f; --brand-soft:#e6f3ef; --line:#e0dace;
+      --bg:#f3f6f5; --card:#ffffff; --ink:#102a23; --muted:#5a7069;
+      --brand:#0f6b53; --brand-2:#158c6d; --brand-soft:#e6f3ef; --line:#e2ebe8;
       --warn:#b45309; --warn-soft:#fef3c7; --ok:#0f766e; --ok-soft:#d1fae5;
-      --err:#b91c1c; --err-soft:#fee2e2; --wood:#9c6b3f;
-      --shadow:0 8px 22px rgba(16,42,35,.06); --radius:18px;
+      --err:#b91c1c; --err-soft:#fee2e2; --shadow:0 8px 22px rgba(16,42,35,.06); --radius:18px;
     }
     * { box-sizing:border-box; touch-action:manipulation; }
     body {
@@ -35,8 +31,8 @@
     }
     .brand-wrap { display:flex; align-items:center; gap:10px; }
     .brand-logo {
-      width:34px; height:34px; border-radius:10px;
-      background:#fff; display:grid; place-items:center; overflow:hidden;
+      width:34px; height:34px; border-radius:11px;
+      background:rgba(255,255,255,.18); display:grid; place-items:center; overflow:hidden;
     }
     .brand-logo img { width:100%; height:100%; object-fit:cover; }
     .container { max-width:980px; margin:16px auto 0; padding:0 14px; display:grid; gap:14px; }
@@ -47,15 +43,13 @@
       font-size:14px; margin-bottom:10px; background:#fbfdfc; color:var(--ink); font-family:inherit;
     }
     textarea { min-height:86px; resize:vertical; }
-    input:focus, select:focus, textarea:focus { outline:none; border-color:var(--brand); background:#fff; box-shadow:0 0 0 3px rgba(47,89,69,.12); }
+    input:focus, select:focus, textarea:focus { outline:none; border-color:var(--brand); background:#fff; box-shadow:0 0 0 3px rgba(15,107,83,.12); }
     button, a.btn-link {
       border:0; border-radius:12px; padding:10px 13px; font-weight:700; cursor:pointer;
       font-size:13px; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px;
     }
-    button:disabled { opacity:.6; cursor:not-allowed; }
     .btn-primary { background:var(--brand); color:#fff; }
     .btn-secondary { background:var(--brand-soft); color:var(--ink); }
-    .btn-wood { background:var(--wood); color:#fff; }
     .btn-danger { background:var(--err-soft); color:var(--err); }
     .btn-light { background:#fff; color:var(--brand); padding:8px 12px; }
     .btn-ghost { background:rgba(255,255,255,.16); color:#fff; padding:8px 12px; border:1px solid rgba(255,255,255,.24); }
@@ -68,24 +62,20 @@
     .alert.err { background:var(--err-soft); color:var(--err); display:block; }
     .alert.info { background:var(--warn-soft); color:var(--warn); display:block; }
     .hidden { display:none !important; }
-    .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; margin-top:12px; }
+    .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin-top:12px; }
     .stat { background:#f7faf9; border:1px solid var(--line); border-radius:15px; padding:14px; }
-    .stat strong { display:block; font-size:22px; color:var(--brand); margin-top:4px; }
-    .doc-item { border:1px solid var(--line); border-radius:14px; margin-top:10px; background:#fcfefd; overflow:hidden; }
-    .doc-header {
-      width:100%; background:none; border:0; padding:13px 14px;
-      display:flex; justify-content:space-between; align-items:center;
-      text-align:right; cursor:pointer; font-weight:700; color:var(--ink); font-size:14px;
-    }
-    .doc-details {
-      display:none; padding:10px 14px 14px; border-top:1px solid var(--line);
-      font-size:13px; line-height:1.8; background:#fff;
-    }
+    .stat strong { display:block; font-size:24px; color:var(--brand); margin-top:4px; }
+    .doc-item { border:1px solid var(--line); border-radius:15px; padding:14px; margin-top:12px; display:grid; gap:10px; background:#fcfefd; }
+    .doc-toggle { width:100%; background:transparent; color:var(--ink); padding:0; justify-content:space-between; text-align:right; }
+    .doc-body { display:none; border-top:1px solid var(--line); padding-top:10px; }
+    .doc-body.open { display:grid; gap:8px; }
     .row { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
-    .grid-2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; }
-    .grid-3 { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px; }
+    .grid-2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px; }
     .muted { color:var(--muted); font-size:13px; }
-    .badge { padding:4px 10px; border-radius:999px; font-size:11px; font-weight:700; background:var(--brand-soft); color:var(--ok); }
+    .badge { padding:4px 10px; border-radius:999px; font-size:12px; font-weight:700; background:var(--brand-soft); color:var(--ok); }
+    .badge.warn { background:var(--warn-soft); color:var(--warn); }
+    #mapWrap { margin-top:12px; }
+    #map { height:280px; border-radius:15px; border:1px solid var(--line); overflow:hidden; }
     .bottom-nav {
       position:fixed; bottom:0; left:0; right:0; z-index:30;
       background:#fff; border-top:1px solid var(--line);
@@ -120,7 +110,7 @@
       <div class="row">
         <span id="rescueText">حدث تعليق أثناء التحميل.</span>
         <div style="display:flex;gap:8px;">
-          <button id="rescueResetBtn" class="btn-primary" type="button">إعادة ضبط الكاش</button>
+          <button id="rescueResetBtn" class="btn-primary" type="button">إعادة ضبط الكاش والفتح</button>
           <button id="rescueLoginBtn" class="btn-secondary" type="button">إظهار الدخول</button>
         </div>
       </div>
@@ -143,76 +133,80 @@
     </section>
 
     <section id="appSection" class="hidden">
-      <!-- شاشة اليوم -->
       <div id="viewToday" class="view">
         <div class="card">
           <div class="row">
-            <strong style="font-size:16px;">بداية سريعة ليومك</strong>
+            <strong style="font-size:16px;">تقريري الشخصي اليومي</strong>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button class="btn-primary" type="button" onclick="openView('viewDoctors'); setQuickFilter('available')">أطباء متاحون الآن</button>
-              <button class="btn-wood" type="button" onclick="openView('viewAdd')">+ إضافة طبيب</button>
+              <button id="copySummaryBtn" class="btn-secondary" type="button">نسخ ملخص اليوم</button>
+              <select id="adminRepFilter" class="hidden" style="width:auto;margin:0;">
+                <option value="mine">تقريري أنا فقط</option>
+                <option value="all">كل المندوبين (أدمن)</option>
+              </select>
             </div>
           </div>
           <div class="stats">
-            <div class="stat"><span class="muted">إجمالي الأطباء</span><strong id="statTotalDocs">0</strong></div>
-            <div class="stat"><span class="muted">متاحون الآن</span><strong id="statNowDocs">0</strong></div>
-            <div class="stat"><span class="muted">أطبائي المضافون</span><strong id="statMyDocs">0</strong></div>
+            <div class="stat"><span class="muted">إجمالي الأطباء</span><strong id="statVisited">0</strong></div>
+            <div class="stat"><span class="muted">متاحون الآن</span><strong id="statDue">0</strong></div>
+            <div class="stat"><span class="muted">أطبائي</span><strong id="statRem">0</strong></div>
+            <div class="stat"><span class="muted">نسبة الإحداثيات</span><strong id="statAvg">0%</strong></div>
           </div>
+          <div id="reminderText" class="muted" style="margin-top:12px;"></div>
         </div>
 
-        <!-- لوحة متابعة الأدمن (تظهر لإيميلك فقط) -->
-        <div id="adminStatsCard" class="card hidden" style="background:#faf8f4;border-color:#d8d2c7;">
+        <div id="adminStatsCard" class="card hidden">
           <div class="row">
-            <strong style="font-size:16px;">لوحة متابعة الحركة (أدمن)</strong>
-            <button id="refreshStatsBtn" class="btn-secondary" type="button">تحديث</button>
+            <strong style="font-size:16px;">متابعة المسجلين والنشاط (أدمن)</strong>
+            <button id="refreshAdminStatsBtn" class="btn-secondary" type="button">تحديث</button>
           </div>
           <div class="stats">
-            <div class="stat"><span class="muted">إجمالي المسجلين</span><strong id="admTotalUsers">-</strong></div>
+            <div class="stat"><span class="muted">إجمالي المسجلين</span><strong id="admTotal">-</strong></div>
             <div class="stat"><span class="muted">جدد (7 أيام)</span><strong id="admNew7d">-</strong></div>
             <div class="stat"><span class="muted">نشطون (24 ساعة)</span><strong id="admActive24h">-</strong></div>
             <div class="stat"><span class="muted">نشطون (7 أيام)</span><strong id="admActive7d">-</strong></div>
           </div>
         </div>
+
+        <div class="card">
+          <div class="row">
+            <strong style="font-size:16px;">المتاحون الآن</strong>
+            <button id="goDoctorsBtn" class="btn-secondary" type="button">فتح قائمة الأطباء</button>
+          </div>
+          <div id="remainingList"></div>
+        </div>
       </div>
 
-      <!-- شاشة الأطباء (فلاتر + Accordion) -->
       <div id="viewDoctors" class="view hidden">
         <div class="card">
           <div class="row">
-            <strong style="font-size:16px;">الأطباء</strong>
+            <strong style="font-size:16px;">الأطباء والجولات</strong>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button id="onlyNowBtn" class="btn-secondary" type="button" onclick="setQuickFilter('available')">المتاح الآن</button>
-              <button class="btn-secondary" type="button" onclick="resetFilters()">كل الأطباء</button>
+              <button id="toggleMapBtn" class="btn-secondary" type="button">الخريطة</button>
+              <button id="onlyRemBtn" class="btn-secondary" type="button">المتاحون فقط</button>
+              <button id="sortGeo" class="btn-secondary" type="button">الأقرب</button>
+              <button id="sortEng" class="btn-secondary" type="button">الأعلى تفاعلاً</button>
+              <button id="myLoc" class="btn-secondary" type="button">موقعي</button>
             </div>
           </div>
-
-          <div class="grid-3" style="margin-top:12px;">
-            <input id="filterSearch" placeholder="بحث بالاسم أو الهاتف" style="margin:0;" oninput="applyFilters()" />
-            <select id="filterArea" style="margin:0;" onchange="applyFilters()"><option value="">كل المناطق</option></select>
-            <select id="filterSpec" style="margin:0;" onchange="applyFilters()"><option value="">كل التخصصات</option></select>
-            <select id="filterTime" style="margin:0;" onchange="applyFilters()">
-              <option value="">أي وقت</option>
-              <option value="now">متاح الآن</option>
-              <option value="morning">صباحي</option>
-              <option value="evening">مسائي</option>
-            </select>
+          <div id="mapWrap" class="hidden"><div id="map"></div></div>
+          <div class="grid-2" style="margin-top:12px;">
+            <input id="filterArea" placeholder="بحث بالاسم أو الهاتف أو المنطقة" style="margin:0;" />
+            <select id="filterSpec" style="margin:0;"><option value="">كل التخصصات</option></select>
+            <select id="filterRegion" style="margin:0;"><option value="">كل المناطق</option></select>
+            <input id="filterTime" type="time" title="متاح عند الساعة" style="margin:0;" />
           </div>
-
-          <div id="doctorsCount" class="muted" style="margin-top:10px;">0 طبيب</div>
           <div id="doctorsList"></div>
         </div>
       </div>
 
-      <!-- شاشة إضافة / تعديل طبيب -->
       <div id="viewAdd" class="view hidden">
         <div class="card">
           <div class="row">
             <strong id="docFormTitle" style="font-size:16px;">إضافة طبيب جديد</strong>
-            <button id="cancelEditBtn" class="btn-secondary hidden" type="button" onclick="resetDocForm()">إلغاء التعديل</button>
+            <button id="cancelEditBtn" class="btn-secondary hidden" type="button">إلغاء التعديل</button>
           </div>
           <div class="grid-2" style="margin-top:12px;">
-            <input id="docId" type="hidden" />
-            <input id="docName" placeholder="اسم الطبيب *" style="margin:0;" />
+            <input id="docName" placeholder="اسم الطبيب" style="margin:0;" />
             <input id="docSpec" placeholder="التخصص" style="margin:0;" />
             <input id="docArea" placeholder="المنطقة / العنوان" style="margin:0;" />
             <input id="docPhone" placeholder="رقم هاتف / واتساب (اختياري)" style="margin:0;" />
@@ -228,18 +222,23 @@
         </div>
       </div>
 
-      <!-- شاشة السجل (للأدمن فقط) -->
       <div id="viewLogs" class="view hidden">
         <div class="card">
+          <strong style="font-size:16px;">آخر الزيارات المسجلة</strong>
+          <div id="visitsList" style="margin-top:8px;"></div>
+        </div>
+        <div class="card">
           <div class="row">
-            <strong style="font-size:16px;">سجل التشخيص</strong>
-            <button id="clearStepBtn" class="btn-secondary" type="button">مسح السجل</button>
+            <strong style="font-size:16px;">اختبارات التشخيص (STEP)</strong>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="runTestsBtn" class="btn-primary" type="button">تشغيل الفحص الكامل</button>
+              <button id="clearStepBtn" class="btn-secondary" type="button">مسح السجل</button>
+            </div>
           </div>
           <div id="stepLogBox" class="log-box" style="margin-top:10px;">STEP 0: الصفحة اتحملت</div>
         </div>
       </div>
 
-      <!-- شاشة المصمم -->
       <div id="viewDesigner" class="view hidden">
         <div class="card">
           <strong style="font-size:16px;">تواصل مع المصمم — محمد بلال</strong>
@@ -255,8 +254,9 @@
             <option value="تعديل واجهة">تعديل واجهة</option>
           </select>
           <label>تفاصيل الرسالة</label>
-          <textarea id="fbMessage" placeholder="اكتب ملاحظتك أو المشكلة اللي واجهتك..."></textarea>
+          <textarea id="fbMessage" placeholder="اكتب ملاحظتك أو المشكلة اللي واجهتك بالتفصيل..."></textarea>
           <div class="row">
+            <button id="copyFbBtn" class="btn-secondary" style="flex:1;" type="button">نسخ الرسالة</button>
             <button id="sendFbWaBtn" class="btn-secondary" style="flex:1;" type="button">إرسال واتساب</button>
             <button id="sendFbMailBtn" class="btn-primary" style="flex:1;" type="button">إرسال بريد</button>
           </div>
@@ -291,8 +291,11 @@
     const navLogsBtn = document.getElementById('navLogsBtn');
     const stepLines = ['STEP 0: الصفحة اتحملت'];
     let alertTimer = null;
+    let isSignup = false;
     let allDoctors = [];
-    let isSignupMode = false;
+    let editingId = null;
+    let onlyAvailableMode = false;
+    let userCoords = null;
 
     function showRescue(reason) {
       rescueText.textContent = 'تعليق/خطأ: ' + reason;
@@ -333,16 +336,15 @@
       if (type === 'ok') alertTimer = setTimeout(() => { alertBox.className = 'alert'; alertBox.textContent = ''; }, 3800);
     }
 
-    function escapeHtml(str) {
-      return String(str ?? '').replace(/[&<>"']/g, (m) => ({
-        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-      }[m]));
+    function esc(v) {
+      return String(v ?? '').replace(/[&<>"']/g, (m) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     }
 
     window.onerror = (m, s, l) => { logStep(`ERR@${l}: ${m}`, 'err', true); showRescue(m); };
     window.onunhandledrejection = (e) => { const m = e.reason?.message || String(e.reason); logStep(`PROMISE ERR: ${m}`, 'err', true); showRescue(m); };
 
-    // PWA & Service Worker
+    authSection.classList.remove('hidden');
+
     let deferredPrompt = null;
     const installBtn = document.getElementById('installBtn');
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
@@ -358,15 +360,6 @@
     installBtn.onclick = async () => {
       if (deferredPrompt) { deferredPrompt.prompt(); const c = await deferredPrompt.userChoice.catch(()=>null); deferredPrompt = null; if (c?.outcome === 'accepted') installBtn.classList.add('hidden'); return; }
       const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
-      logStep(isIos ? 'على iPhone: اضغط Share ثم Add to Home Screen.' : 'افتح قائمة المتصفح ← Install app / إضافة إلى الشاشة الرئيسية.', 'info', true);
+      logStep(isIos ? 'على iPhone: اضغط Share ثم Add to Home Screen.' : 'احذف الاختصار القديم ثم افتح ⋮ ← Install app.', 'info', true);
     };
-    window.addEventListener('appinstalled', () => installBtn.classList.add('hidden'));
-
-    // Session & Supabase REST Helper
-    let sess = null;
-    try { sess = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null'); } catch (_) {}
-    function saveSession(s) { sess = s; try { s ? sessionStorage.setItem(SESSION_KEY, JSON.stringify(s)) : sessionStorage.removeItem(SESSION_KEY); } catch (_) {} }
-    function isAdmin() { return (sess?.user?.email || '').toLowerCase() === ADMIN_EMAIL.toLowerCase(); }
-
-    async function fetchWithTimeout(url, opt = {}, ms = 10000) {
-  
+    window.addEventListener('appinstalled', () => installBtn.class
