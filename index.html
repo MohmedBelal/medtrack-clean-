@@ -1021,9 +1021,9 @@
     if (isStandalone) installBtn.classList.add('hidden');
 
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-      logStep('بدء تسجيل Service Worker v11', 'info', false, 'SW_REG');
+      logStep('بدء تسجيل Service Worker v12', 'info', false, 'SW_REG');
       navigator.serviceWorker.register('./sw.js', { scope: './' })
-        .then(() => logStep('PWA: SW v11 مسجل', 'ok', false, 'SW_OK'))
+        .then(() => logStep('PWA: SW v12 مسجل', 'ok', false, 'SW_OK'))
         .catch((err) => logStep('PWA SW ERR: ' + err.message, 'err', false, 'SW_ERR'));
     }
 
@@ -1144,7 +1144,7 @@
         el.classList.toggle('open', isOpen);
         el.style.setProperty('display', isOpen ? 'grid' : 'none', 'important');
       }
-      logStep('تبديل كارت الطبيب: ' + key + ' -> ' + (isOpen ? 'OPEN' : 'CLOSED'), 'info', true, 'UI');
+      logStep('تبديل كارت الطبيب: ' + key + ' -> ' + (isOpen ? 'OPEN' : 'CLOSED'), 'info', false, 'UI');
     };
 
     async function loadAdminStats() {
@@ -1487,9 +1487,9 @@
       try {
         const d = await api(`/rest/v1/doctor_availability_logs?select=*&created_at=gte.${encodeURIComponent(sinceIso)}&order=created_at.desc`) || [];
         d.forEach((r) => {
-          if (!todayStatuses[r.doctor_id] && formatStoryAge(r.created_at)) {
-            todayStatuses[r.doctor_id] = r;
-          }
+          if (!formatStoryAge(r.created_at)) return;
+          if (!Array.isArray(todayStatuses[r.doctor_id])) todayStatuses[r.doctor_id] = [];
+          todayStatuses[r.doctor_id].push(r);
         });
       } catch (_) {}
       renderDoctors();
@@ -1580,13 +1580,21 @@
         const manageBtns = canManageDoctor(d) ? `<button class="btn-secondary" type="button" onclick="startEditDoctor('${d.id}')">تعديل</button><button class="btn-danger" type="button" onclick="deleteDoctor('${d.id}')">حذف</button>` : '';
         const todayInfo = getTodayStatusBadge(d);
 
-        const st = todayStatuses[d.id];
+        const stList = Array.isArray(todayStatuses[d.id]) ? todayStatuses[d.id] : [];
+        const st = stList[0] || null;
         const ageText = st ? formatStoryAge(st.created_at) : '';
         const hasStory = Boolean(st && ageText);
         const stDisplay = st ? (st.status_text || st.status || '') : '';
         const isWarnStory = hasStory && /معتذر|متأخر|زحمة|تأجيل|إجازة|مش موجود/i.test(stDisplay);
         const avatarClass = hasStory ? (isWarnStory ? 'has-story-warn' : 'has-story') : '';
         const storyHtml = hasStory ? `<div class="story-pill ${isWarnStory ? 'warn' : ''}">● ${stDisplay} (${ageText})</div>` : '';
+        const statusHistoryHtml = stList.length
+          ? `<div class="timeline"><strong style="font-size:12px;">سجل حالات آخر 12 ساعة (${stList.length}):</strong>${stList.slice(0, 8).map((s) => {
+              const sTxt = s.status_text || s.status || '';
+              const sAge = formatStoryAge(s.created_at) || ((s.created_at || '').slice(11, 16));
+              return `<div class="timeline-row">● ${sTxt} <span class="muted">(${sAge})</span></div>`;
+            }).join('')}</div>`
+          : '';
 
         const docHistory = visits.filter((x) => x.doctor_id === d.id).slice(0, 5);
         const timelineHtml = docHistory.length
@@ -1624,6 +1632,7 @@
                 <input id="eng_${d.id}" type="number" min="0" max="100" value="${d.eng || 60}" style="margin:0;width:82px;" />
                 <button class="btn-primary" type="button" onclick="saveVisit('${d.id}')">حفظ زيارة</button>
               </div>
+              ${statusHistoryHtml}
               ${timelineHtml}
             </div>
           </div>`;
@@ -1641,7 +1650,8 @@
         status_text: text,
         status_type: 'info'
       };
-      todayStatuses[id] = { ...body, created_at: nowIso };
+      if (!Array.isArray(todayStatuses[id])) todayStatuses[id] = [];
+      todayStatuses[id].unshift({ ...body, created_at: nowIso });
       renderDoctors();
       try {
         if (!navigator.onLine) throw new Error('OFFLINE');
