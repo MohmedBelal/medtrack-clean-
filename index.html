@@ -8,9 +8,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="MedTrack" />
-  <link rel="manifest" href="./icons/manifest.json" />
-  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png" />
   <title>MedTrack</title>
   <style>
     :root {
@@ -31,10 +31,10 @@
     }
     .brand-wrap { display:flex; align-items:center; gap:10px; }
     .brand-logo {
-      width:34px; height:34px; border-radius:11px;
-      background:rgba(255,255,255,.18); display:grid; place-items:center; overflow:hidden;
+      width:36px; height:36px; border-radius:11px; overflow:hidden;
+      background:rgba(255,255,255,.18); display:grid; place-items:center;
     }
-    .brand-logo img { width:100%; height:100%; object-fit:cover; }
+    .brand-logo img { width:100%; height:100%; object-fit:cover; display:block; }
     .container { max-width:980px; margin:16px auto 0; padding:0 14px; display:grid; gap:14px; }
     .card { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:18px; box-shadow:var(--shadow); }
     label { display:block; font-size:13px; font-weight:600; color:var(--muted); margin-bottom:5px; }
@@ -71,6 +71,7 @@
     .doc-body.open { display:grid; gap:8px; }
     .row { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
     .grid-2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px; }
+    .grid-4 { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; }
     .muted { color:var(--muted); font-size:13px; }
     .badge { padding:4px 10px; border-radius:999px; font-size:12px; font-weight:700; background:var(--brand-soft); color:var(--ok); }
     .badge.warn { background:var(--warn-soft); color:var(--warn); }
@@ -92,7 +93,7 @@
   <header>
     <div class="brand-wrap">
       <div class="brand-logo" aria-hidden="true">
-        <img src="./icons/icon-192.png" alt="MedTrack" onerror="this.style.display='none'" />
+        <img src="./icon-192.png" alt="MedTrack" onerror="this.style.display='none'" />
       </div>
       <strong style="font-size:18px;">MedTrack</strong>
     </div>
@@ -146,10 +147,10 @@
             </div>
           </div>
           <div class="stats">
-            <div class="stat"><span class="muted">إجمالي الأطباء</span><strong id="statVisited">0</strong></div>
-            <div class="stat"><span class="muted">متاحون الآن</span><strong id="statDue">0</strong></div>
-            <div class="stat"><span class="muted">أطبائي</span><strong id="statRem">0</strong></div>
-            <div class="stat"><span class="muted">نسبة الإحداثيات</span><strong id="statAvg">0%</strong></div>
+            <div class="stat"><span class="muted">زرتهم اليوم</span><strong id="statVisited">0</strong></div>
+            <div class="stat"><span class="muted">مواعيد اليوم</span><strong id="statDue">0</strong></div>
+            <div class="stat"><span class="muted">المتبقي اليوم</span><strong id="statRem">0</strong></div>
+            <div class="stat"><span class="muted">متوسط التفاعل</span><strong id="statAvg">0%</strong></div>
           </div>
           <div id="reminderText" class="muted" style="margin-top:12px;"></div>
         </div>
@@ -169,7 +170,7 @@
 
         <div class="card">
           <div class="row">
-            <strong style="font-size:16px;">المتاحون الآن</strong>
+            <strong style="font-size:16px;">المتبقون اليوم</strong>
             <button id="goDoctorsBtn" class="btn-secondary" type="button">فتح قائمة الأطباء</button>
           </div>
           <div id="remainingList"></div>
@@ -182,15 +183,15 @@
             <strong style="font-size:16px;">الأطباء والجولات</strong>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button id="toggleMapBtn" class="btn-secondary" type="button">الخريطة</button>
-              <button id="onlyRemBtn" class="btn-secondary" type="button">المتاحون فقط</button>
+              <button id="onlyRemBtn" class="btn-secondary" type="button">المتبقون فقط</button>
               <button id="sortGeo" class="btn-secondary" type="button">الأقرب</button>
               <button id="sortEng" class="btn-secondary" type="button">الأعلى تفاعلاً</button>
               <button id="myLoc" class="btn-secondary" type="button">موقعي</button>
             </div>
           </div>
           <div id="mapWrap" class="hidden"><div id="map"></div></div>
-          <div class="grid-2" style="margin-top:12px;">
-            <input id="filterArea" placeholder="بحث بالاسم أو الهاتف أو المنطقة" style="margin:0;" />
+          <div class="grid-4" style="margin-top:12px;">
+            <input id="filterArea" placeholder="بحث بالاسم أو التخصص أو المنطقة" style="margin:0;" />
             <select id="filterSpec" style="margin:0;"><option value="">كل التخصصات</option></select>
             <select id="filterRegion" style="margin:0;"><option value="">كل المناطق</option></select>
             <input id="filterTime" type="time" title="متاح عند الساعة" style="margin:0;" />
@@ -291,11 +292,6 @@
     const navLogsBtn = document.getElementById('navLogsBtn');
     const stepLines = ['STEP 0: الصفحة اتحملت'];
     let alertTimer = null;
-    let isSignup = false;
-    let allDoctors = [];
-    let editingId = null;
-    let onlyAvailableMode = false;
-    let userCoords = null;
 
     function showRescue(reason) {
       rescueText.textContent = 'تعليق/خطأ: ' + reason;
@@ -336,10 +332,6 @@
       if (type === 'ok') alertTimer = setTimeout(() => { alertBox.className = 'alert'; alertBox.textContent = ''; }, 3800);
     }
 
-    function esc(v) {
-      return String(v ?? '').replace(/[&<>"']/g, (m) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
-    }
-
     window.onerror = (m, s, l) => { logStep(`ERR@${l}: ${m}`, 'err', true); showRescue(m); };
     window.onunhandledrejection = (e) => { const m = e.reason?.message || String(e.reason); logStep(`PROMISE ERR: ${m}`, 'err', true); showRescue(m); };
 
@@ -352,7 +344,7 @@
 
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
       navigator.serviceWorker.register('./sw.js', { scope: './' })
-        .then(() => logStep('PWA: SW مسجل', 'ok', false))
+        .then((reg) => logStep('PWA: SW v5 مسجل', 'ok', false))
         .catch((err) => logStep('PWA SW ERR: ' + err.message, 'err', false));
     }
 
@@ -362,4 +354,8 @@
       const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
       logStep(isIos ? 'على iPhone: اضغط Share ثم Add to Home Screen.' : 'احذف الاختصار القديم ثم افتح ⋮ ← Install app.', 'info', true);
     };
-    window.addEventListener('appinstalled', () => installBtn.class
+    window.addEventListener('appinstalled', () => installBtn.classList.add('hidden'));
+
+    let sess = null;
+    try { sess = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null'); } catch (_) {}
+    function saveSession(s) { sess = s; try { s ? sessionStora
