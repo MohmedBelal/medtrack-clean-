@@ -178,6 +178,75 @@
     .timeline-row { font-size: 12px; color: var(--muted); border-bottom: 1px dashed var(--line); padding-bottom: 5px; }
     .timeline-row:last-child { border-bottom: 0; padding-bottom: 0; }
 
+    /* Location Picker Box */
+    .loc-box {
+      background: #f5f9f8;
+      border: 1px dashed var(--brand);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    /* Weekly Schedule Builder */
+    .sched-wrap {
+      margin-top: 14px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+      background: #f9fbfa;
+      display: grid;
+      gap: 8px;
+    }
+    .day-row {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+      display: grid;
+      gap: 8px;
+    }
+    .day-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .day-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--ink);
+      cursor: pointer;
+      margin: 0;
+    }
+    .day-check input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      accent-color: var(--brand);
+    }
+    .slots-list { display: grid; gap: 6px; }
+    .slot-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .slot-item input[type="time"] {
+      width: auto;
+      flex: 1;
+      min-width: 110px;
+      margin: 0;
+      padding: 8px 10px;
+    }
+
     .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
     .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
@@ -185,6 +254,7 @@
 
     .badge { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--brand-soft); color: var(--ok); }
     .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .badge.off { background: var(--err-soft); color: var(--err); }
 
     .boot-loader {
       text-align: center;
@@ -344,6 +414,7 @@
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button id="toggleMapBtn" class="btn-secondary" type="button">الخريطة</button>
               <button id="onlyRemBtn" class="btn-secondary" type="button">المتبقون فقط</button>
+              <button id="onlyTodayBtn" class="btn-secondary" type="button">شغال اليوم</button>
               <button id="sortGeo" class="btn-secondary" type="button">الأقرب</button>
               <button id="sortEng" class="btn-secondary" type="button">الأعلى تفاعلاً</button>
               <button id="myLoc" class="btn-secondary" type="button">موقعي</button>
@@ -372,14 +443,33 @@
             <input id="docSpec" placeholder="التخصص" style="margin:0;" />
             <input id="docArea" placeholder="المنطقة / العنوان" style="margin:0;" />
             <input id="docPhone" placeholder="رقم هاتف / واتساب (اختياري)" style="margin:0;" />
-            <input id="docStart" type="time" style="margin:0;" />
-            <input id="docEnd" type="time" style="margin:0;" />
-            <input id="docLat" type="number" step="any" placeholder="Lat (اختياري)" style="margin:0;" />
-            <input id="docLng" type="number" step="any" placeholder="Lng (اختياري)" style="margin:0;" />
           </div>
-          <div class="row" style="margin-top:12px;">
-            <button id="pickGps" class="btn-secondary" type="button">التقاط إحداثياتي</button>
-            <button id="addDocBtn" class="btn-primary" style="flex:1;" type="button">حفظ الطبيب</button>
+
+          <!-- إخفاء الإحداثيات تماماً واستبدالها بزر تحديد الموقع التلقائي -->
+          <input id="docLat" type="hidden" />
+          <input id="docLng" type="hidden" />
+          <div class="loc-box">
+            <div>
+              <strong style="font-size:13px;">موقع العيادة على الخريطة</strong>
+              <div id="locStatusText" class="muted">لم يتم تحديد الموقع بعد (اختياري).</div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button id="pickGps" class="btn-secondary" type="button">تحديد الموقع تلقائياً</button>
+              <button id="clearGpsBtn" class="btn-danger hidden" type="button">مسح</button>
+            </div>
+          </div>
+
+          <!-- جدول المواعيد الأسبوعي متعدد الفترات -->
+          <div class="sched-wrap">
+            <div class="row">
+              <strong style="font-size:14px;">أيام ومواعيد العمل الأسبوعية</strong>
+              <span class="muted" style="font-size:12px;">فعّل الأيام واضف فترة أو أكثر لكل يوم</span>
+            </div>
+            <div id="scheduleBuilder"></div>
+          </div>
+
+          <div class="row" style="margin-top:14px;">
+            <button id="addDocBtn" class="btn-primary w-full" type="button">حفظ الطبيب</button>
           </div>
         </div>
       </div>
@@ -450,6 +540,18 @@
     const STEP_STORAGE_KEY = 'medtrack_step_log_v1';
     const FILTERS_STORAGE_KEY = 'medtrack_filters_v1';
     const OFFLINE_QUEUE_KEY = 'medtrack_offline_queue_v1';
+    const SCHEDULES_LOCAL_KEY = 'medtrack_doctor_schedules_v1';
+
+    const DAYS = [
+      { key: 'sat', label: 'السبت', jsDay: 6 },
+      { key: 'sun', label: 'الأحد', jsDay: 0 },
+      { key: 'mon', label: 'الإثنين', jsDay: 1 },
+      { key: 'tue', label: 'الثلاثاء', jsDay: 2 },
+      { key: 'wed', label: 'الأربعاء', jsDay: 3 },
+      { key: 'thu', label: 'الخميس', jsDay: 4 },
+      { key: 'fri', label: 'الجمعة', jsDay: 5 }
+    ];
+    const TODAY_KEY = DAYS.find((d) => d.jsDay === new Date().getDay())?.key || 'sat';
 
     const alertBox = document.getElementById('alertBox');
     const offlineSyncBar = document.getElementById('offlineSyncBar');
@@ -500,6 +602,129 @@
     function showRescue(reason) {
       rescueText.textContent = 'تعليق/خطأ: ' + reason;
       rescueBar.classList.remove('hidden');
+    }
+
+    // ---- Schedule Helpers ----
+    function getLocalSchedules() {
+      try { return JSON.parse(localStorage.getItem(SCHEDULES_LOCAL_KEY) || '{}'); }
+      catch (_) { return {}; }
+    }
+    function setLocalSchedule(docId, sched) {
+      if (!docId) return;
+      const all = getLocalSchedules();
+      all[docId] = sched;
+      try { localStorage.setItem(SCHEDULES_LOCAL_KEY, JSON.stringify(all)); } catch (_) {}
+    }
+    function getDoctorSchedule(d) {
+      if (d.work_schedule && typeof d.work_schedule === 'object') return d.work_schedule;
+      const local = getLocalSchedules()[d.id];
+      if (local && typeof local === 'object') return local;
+      return null;
+    }
+
+    let formSchedule = {};
+    function initEmptySchedule() {
+      formSchedule = {};
+      DAYS.forEach((d) => { formSchedule[d.key] = []; });
+    }
+    initEmptySchedule();
+
+    function renderScheduleBuilder() {
+      const wrap = document.getElementById('scheduleBuilder');
+      if (!wrap) return;
+      wrap.innerHTML = DAYS.map((d) => {
+        const slots = formSchedule[d.key] || [];
+        const active = slots.length > 0;
+        const slotsHtml = slots.map((s, idx) => `
+          <div class="slot-item">
+            <span class="muted" style="font-size:12px;">من</span>
+            <input type="time" value="${s.start || ''}" onchange="updateSlot('${d.key}',${idx},'start',this.value)" />
+            <span class="muted" style="font-size:12px;">إلى</span>
+            <input type="time" value="${s.end || ''}" onchange="updateSlot('${d.key}',${idx},'end',this.value)" />
+            <button class="btn-danger" type="button" style="padding:7px 10px;" onclick="removeSlot('${d.key}',${idx})">✕</button>
+          </div>
+        `).join('');
+        return `
+          <div class="day-row">
+            <div class="day-head">
+              <label class="day-check">
+                <input type="checkbox" ${active ? 'checked' : ''} onchange="toggleDay('${d.key}',this.checked)" />
+                <span>${d.label}</span>
+              </label>
+              ${active
+                ? `<button class="btn-secondary" type="button" style="padding:6px 10px;font-size:12px;" onclick="addSlot('${d.key}')">+ إضافة فترة</button>`
+                : `<span class="muted" style="font-size:12px;">إجازة</span>`}
+            </div>
+            ${active ? `<div class="slots-list">${slotsHtml}</div>` : ''}
+          </div>`;
+      }).join('');
+    }
+    window.toggleDay = (dayKey, checked) => {
+      formSchedule[dayKey] = checked ? [{ start: '13:00', end: '16:00' }] : [];
+      renderScheduleBuilder();
+    };
+    window.addSlot = (dayKey) => {
+      if (!Array.isArray(formSchedule[dayKey])) formSchedule[dayKey] = [];
+      formSchedule[dayKey].push({ start: '17:00', end: '22:00' });
+      renderScheduleBuilder();
+    };
+    window.removeSlot = (dayKey, idx) => {
+      if (!Array.isArray(formSchedule[dayKey])) return;
+      formSchedule[dayKey].splice(idx, 1);
+      renderScheduleBuilder();
+    };
+    window.updateSlot = (dayKey, idx, field, val) => {
+      if (formSchedule[dayKey]?.[idx]) formSchedule[dayKey][idx][field] = val;
+    };
+
+    function getTodayStatusBadge(d) {
+      const sched = getDoctorSchedule(d);
+      if (sched) {
+        const hasAnyDay = DAYS.some((x) => Array.isArray(sched[x.key]) && sched[x.key].length > 0);
+        if (hasAnyDay) {
+          const todaySlots = sched[TODAY_KEY] || [];
+          if (!todaySlots.length) return { working: false, html: '<span class="badge off">إجازة اليوم</span>', text: 'إجازة اليوم' };
+          const text = todaySlots.map((s) => `${s.start || ''}-${s.end || ''}`).join(' | ');
+          return { working: true, html: `<span class="badge">اليوم: ${text}</span>`, text };
+        }
+      }
+      if (d.work_start || d.work_end) {
+        const text = `${d.work_start || ''}-${d.work_end || ''}`;
+        return { working: true, html: `<span class="badge">${text}</span>`, text };
+      }
+      return { working: true, html: '', text: '' };
+    }
+
+    function matchesTimeFilter(d, t) {
+      if (!t) return true;
+      const sched = getDoctorSchedule(d);
+      if (sched) {
+        const hasAnyDay = DAYS.some((x) => Array.isArray(sched[x.key]) && sched[x.key].length > 0);
+        if (hasAnyDay) {
+          const todaySlots = sched[TODAY_KEY] || [];
+          if (!todaySlots.length) return false;
+          return todaySlots.some((s) => (!s.start || s.start <= t) && (!s.end || s.end >= t));
+        }
+      }
+      return (!d.work_start || d.work_start <= t) && (!d.work_end || d.work_end >= t);
+    }
+
+    function updateLocStatusUI() {
+      const has = docLat.value !== '' && docLng.value !== '';
+      const txt = document.getElementById('locStatusText');
+      const clr = document.getElementById('clearGpsBtn');
+      const btn = document.getElementById('pickGps');
+      if (has) {
+        txt.textContent = '✅ تم حفظ الموقع بنجاح.';
+        txt.style.color = 'var(--ok)';
+        clr.classList.remove('hidden');
+        btn.textContent = 'تحديث الموقع';
+      } else {
+        txt.textContent = 'لم يتم تحديد الموقع بعد (اختياري).';
+        txt.style.color = 'var(--muted)';
+        clr.classList.add('hidden');
+        btn.textContent = 'تحديد الموقع تلقائياً';
+      }
     }
 
     // ---- Offline Queue ----
@@ -557,6 +782,7 @@
           reg: filterRegion.value || '',
           time: filterTime.value || '',
           onlyRem: !!onlyRemaining,
+          onlyToday: !!onlyWorkingToday,
           sort: sortMode
         }));
       } catch (_) {}
@@ -570,6 +796,10 @@
         if (typeof f.onlyRem === 'boolean') {
           onlyRemaining = f.onlyRem;
           document.getElementById('onlyRemBtn').classList.toggle('btn-primary', onlyRemaining);
+        }
+        if (typeof f.onlyToday === 'boolean') {
+          onlyWorkingToday = f.onlyToday;
+          document.getElementById('onlyTodayBtn').classList.toggle('btn-primary', onlyWorkingToday);
         }
         if (f.sort === 'engagement' || f.sort === 'geo') sortMode = f.sort;
         return f;
@@ -740,10 +970,11 @@
       return j;
     }
 
-    let authMode = 'login', currentUser = null, isAdmin = false, sortMode = 'geo', userCoords = null, onlyRemaining = false;
+    let authMode = 'login', currentUser = null, isAdmin = false, sortMode = 'geo', userCoords = null, onlyRemaining = false, onlyWorkingToday = false;
     let doctors = [], todayStatuses = {}, visits = [], remainingIds = new Set(), map = null, markersLayer = null, mapVisible = false, editingId = null, pendingDeleteId = null;
     const expandedDocs = new Set();
     let savedFiltersSnapshot = loadSavedFilters();
+    renderScheduleBuilder();
 
     const canManageDoctor = (d) => isAdmin || (currentUser?.id && (d.created_by === currentUser.id || d.rep_id === currentUser.id));
 
@@ -883,10 +1114,12 @@
     document.getElementById('filterRegion').onchange = () => { saveFilters(); renderDoctors(); };
     document.getElementById('filterTime').onchange = () => { saveFilters(); renderDoctors(); };
     document.getElementById('onlyRemBtn').onclick = (e) => { onlyRemaining = !onlyRemaining; e.target.classList.toggle('btn-primary', onlyRemaining); saveFilters(); renderDoctors(); };
+    document.getElementById('onlyTodayBtn').onclick = (e) => { onlyWorkingToday = !onlyWorkingToday; e.target.classList.toggle('btn-primary', onlyWorkingToday); saveFilters(); renderDoctors(); };
     document.getElementById('clearFiltersBtn').onclick = () => {
       filterArea.value = ''; filterSpec.value = ''; filterRegion.value = ''; filterTime.value = '';
-      onlyRemaining = false; sortMode = 'geo';
+      onlyRemaining = false; onlyWorkingToday = false; sortMode = 'geo';
       document.getElementById('onlyRemBtn').classList.remove('btn-primary');
+      document.getElementById('onlyTodayBtn').classList.remove('btn-primary');
       saveFilters(); renderDoctors();
     };
 
@@ -904,14 +1137,37 @@
     };
 
     document.getElementById('myLoc').onclick = () => navigator.geolocation?.getCurrentPosition((p) => { userCoords = { lat: p.coords.latitude, lng: p.coords.longitude }; renderDoctors(); }, () => logStep('تعذر تحديد الموقع.', 'err', true, 'GPS'));
-    document.getElementById('pickGps').onclick = () => navigator.geolocation?.getCurrentPosition((p) => { document.getElementById('docLat').value = p.coords.latitude.toFixed(6); document.getElementById('docLng').value = p.coords.longitude.toFixed(6); }, () => logStep('تعذر التقاط GPS.', 'err', true, 'GPS'));
+    document.getElementById('pickGps').onclick = () => {
+      if (!navigator.geolocation) return logStep('جهازك لا يدعم تحديد الموقع تلقائياً.', 'err', true, 'GPS');
+      document.getElementById('locStatusText').textContent = 'جاري التقاط الموقع...';
+      navigator.geolocation.getCurrentPosition(
+        (p) => {
+          document.getElementById('docLat').value = p.coords.latitude.toFixed(6);
+          document.getElementById('docLng').value = p.coords.longitude.toFixed(6);
+          updateLocStatusUI();
+          logStep('تم حفظ موقع العيادة تلقائياً.', 'ok', true, 'GPS');
+        },
+        () => {
+          updateLocStatusUI();
+          logStep('تعذر تحديد الموقع؛ تأكد من تفعيل GPS ومنح الصلاحية.', 'err', true, 'GPS');
+        }
+      );
+    };
+    document.getElementById('clearGpsBtn').onclick = () => {
+      document.getElementById('docLat').value = '';
+      document.getElementById('docLng').value = '';
+      updateLocStatusUI();
+    };
 
     function resetDocForm() {
       editingId = null;
       document.getElementById('docFormTitle').textContent = 'إضافة طبيب جديد';
       document.getElementById('addDocBtn').textContent = 'حفظ الطبيب';
       document.getElementById('cancelEditBtn').classList.add('hidden');
-      ['docName', 'docSpec', 'docArea', 'docPhone', 'docStart', 'docEnd', 'docLat', 'docLng'].forEach((id) => document.getElementById(id).value = '');
+      ['docName', 'docSpec', 'docArea', 'docPhone', 'docLat', 'docLng'].forEach((id) => document.getElementById(id).value = '');
+      updateLocStatusUI();
+      initEmptySchedule();
+      renderScheduleBuilder();
     }
     document.getElementById('cancelEditBtn').onclick = resetDocForm;
 
@@ -922,7 +1178,16 @@
       document.getElementById('addDocBtn').textContent = 'تحديث الطبيب';
       document.getElementById('cancelEditBtn').classList.remove('hidden');
       docName.value = d.name || ''; docSpec.value = d.specialty || ''; docArea.value = d.area || ''; docPhone.value = d.phone || '';
-      docStart.value = d.work_start || ''; docEnd.value = d.work_end || ''; docLat.value = d.lat ?? ''; docLng.value = d.lng ?? '';
+      docLat.value = d.lat ?? ''; docLng.value = d.lng ?? '';
+      updateLocStatusUI();
+      const existingSched = getDoctorSchedule(d);
+      initEmptySchedule();
+      if (existingSched) {
+        DAYS.forEach((x) => {
+          if (Array.isArray(existingSched[x.key])) formSchedule[x.key] = existingSched[x.key].map((s) => ({ start: s.start || '', end: s.end || '' }));
+        });
+      }
+      renderScheduleBuilder();
       switchView('viewAdd');
     };
 
@@ -942,15 +1207,59 @@
       if (!currentUser) return logStep('سجّل دخول أولاً.', 'err', true, 'DOC');
       const name = document.getElementById('docName').value.trim(); if (!name) return logStep('اكتب اسم الطبيب.', 'err', true, 'DOC');
       const lat = parseFloat(document.getElementById('docLat').value), lng = parseFloat(document.getElementById('docLng').value);
-      const payload = {
-        name, specialty: docSpec.value.trim(), area: docArea.value.trim(), phone: docPhone.value.trim() || null,
-        work_start: docStart.value || null, work_end: docEnd.value || null,
-        lat: Number.isFinite(lat) ? lat : null, lng: Number.isFinite(lng) ? lng : null, updated_by: currentUser.id
+
+      // تنظيف الجدول الأسبوعي من الفترات الفارغة
+      const cleanSchedule = {};
+      let firstSlot = null;
+      DAYS.forEach((x) => {
+        const valid = (formSchedule[x.key] || []).filter((s) => s.start || s.end);
+        if (valid.length) {
+          cleanSchedule[x.key] = valid;
+          if (!firstSlot) firstSlot = valid[0];
+        }
+      });
+
+      const basePayload = {
+        name,
+        specialty: docSpec.value.trim(),
+        area: docArea.value.trim(),
+        phone: docPhone.value.trim() || null,
+        work_start: firstSlot?.start || null,
+        work_end: firstSlot?.end || null,
+        lat: Number.isFinite(lat) ? lat : null,
+        lng: Number.isFinite(lng) ? lng : null,
+        updated_by: currentUser.id
       };
+
+      const fullPayload = { ...basePayload, work_schedule: Object.keys(cleanSchedule).length ? cleanSchedule : null };
+
       try {
-        if (editingId) await api(`/rest/v1/doctors?id=eq.${encodeURIComponent(editingId)}`, { method: 'PATCH', body: JSON.stringify(payload) });
-        else await api('/rest/v1/doctors', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ ...payload, created_by: currentUser.id }) });
-        resetDocForm(); logStep('تم حفظ الطبيب.', 'ok', true, 'DOC'); await loadDoctors(); switchView('viewDoctors');
+        let savedId = editingId;
+        try {
+          if (editingId) {
+            await api(`/rest/v1/doctors?id=eq.${encodeURIComponent(editingId)}`, { method: 'PATCH', body: JSON.stringify(fullPayload) });
+          } else {
+            const res = await api('/rest/v1/doctors', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ ...fullPayload, created_by: currentUser.id }) });
+            savedId = Array.isArray(res) && res[0]?.id ? res[0].id : savedId;
+          }
+        } catch (colErr) {
+          // في حالة عدم وجود عمود work_schedule في Supabase حالياً نحفظه محلياً بدون كسر الإضافة
+          if (/work_schedule/i.test(String(colErr.message || ''))) {
+            if (editingId) {
+              await api(`/rest/v1/doctors?id=eq.${encodeURIComponent(editingId)}`, { method: 'PATCH', body: JSON.stringify(basePayload) });
+            } else {
+              const res = await api('/rest/v1/doctors', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ ...basePayload, created_by: currentUser.id }) });
+              savedId = Array.isArray(res) && res[0]?.id ? res[0].id : savedId;
+            }
+          } else {
+            throw colErr;
+          }
+        }
+        if (savedId) setLocalSchedule(savedId, cleanSchedule);
+        resetDocForm();
+        logStep('تم حفظ الطبيب ومواعيده بنجاح.', 'ok', true, 'DOC');
+        await loadDoctors();
+        switchView('viewDoctors');
       } catch (e) { logStep(e.message, 'err', true, 'DOC'); }
     };
 
@@ -1082,7 +1391,15 @@
     function renderDoctors() {
       const q = filterArea.value.trim().toLowerCase(), spec = filterSpec.value, reg = filterRegion.value, t = filterTime.value;
       const list = doctors
-        .filter((d) => (!onlyRemaining || remainingIds.has(d.id)) && (!spec || (d.specialty || '') === spec) && (!reg || (d.area || '') === reg) && (!q || `${d.name} ${d.specialty} ${d.area}`.toLowerCase().includes(q)) && (!t || ((!d.work_start || d.work_start <= t) && (!d.work_end || d.work_end >= t))))
+        .filter((d) => {
+          const todayInfo = getTodayStatusBadge(d);
+          return (!onlyRemaining || remainingIds.has(d.id))
+            && (!onlyWorkingToday || todayInfo.working)
+            && (!spec || (d.specialty || '') === spec)
+            && (!reg || (d.area || '') === reg)
+            && (!q || `${d.name} ${d.specialty} ${d.area}`.toLowerCase().includes(q))
+            && matchesTimeFilter(d, t);
+        })
         .map((d) => { const v = visits.find((x) => x.doctor_id === d.id); return { ...d, dist: distKm(userCoords, d), eng: v ? v.engagement_score : 0 }; })
         .sort((a, b) => sortMode === 'engagement' ? b.eng - a.eng || a.dist - b.dist : a.dist - b.dist || b.eng - a.eng);
       renderMap(list);
@@ -1092,6 +1409,7 @@
         const call = ph ? `<a class="btn-link btn-secondary" href="tel:${ph}">اتصال</a>` : '';
         const wa = ph ? `<a class="btn-link btn-secondary" target="_blank" rel="noopener" href="https://wa.me/${ph}">واتساب</a>` : '';
         const manageBtns = canManageDoctor(d) ? `<button class="btn-secondary" type="button" onclick="startEditDoctor('${d.id}')">تعديل</button><button class="btn-danger" type="button" onclick="deleteDoctor('${d.id}')">حذف</button>` : '';
+        const todayInfo = getTodayStatusBadge(d);
         const docHistory = visits.filter((x) => x.doctor_id === d.id).slice(0, 5);
         const timelineHtml = docHistory.length
           ? `<div class="timeline"><strong style="font-size:12px;">آخر ${docHistory.length} زيارات:</strong>${docHistory.map((h) => `<div class="timeline-row">${(h.visited_at || '').slice(0, 10)} · تفاعل ${h.engagement_score}% · ${h.notes || 'بدون ملاحظات'}</div>`).join('')}</div>`
@@ -1100,7 +1418,11 @@
         return `
           <div class="doc-item">
             <button class="doc-toggle" type="button" onclick="toggleDocBody('${d.id}')">
-              <div><strong>${d.name}</strong><div class="muted">${d.specialty || '—'} · ${d.area || '—'} · <strong>${todayStatuses[d.id]?.status_text || 'لم تُحدّث'}</strong></div></div>
+              <div>
+                <strong>${d.name}</strong>
+                <div class="muted">${d.specialty || '—'} · ${d.area || '—'} · <strong>${todayStatuses[d.id]?.status_text || 'لم تُحدّث'}</strong></div>
+                ${todayInfo.html ? `<div style="margin-top:4px;">${todayInfo.html}</div>` : ''}
+              </div>
               <span class="badge ${d.eng >= 70 ? '' : 'warn'}">تفاعل ${d.eng}%</span>
             </button>
             <div id="doc-body-${d.id}" class="doc-body ${isOpen}">
