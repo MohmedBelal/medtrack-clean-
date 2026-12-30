@@ -1133,7 +1133,12 @@
 
     window.toggleDocBody = (id) => {
       if (expandedDocs.has(id)) expandedDocs.delete(id); else expandedDocs.add(id);
-      document.getElementById('doc-body-' + id)?.classList.toggle('open');
+      const el = document.getElementById('doc-body-' + id);
+      if (el) {
+        const isOpen = expandedDocs.has(id);
+        el.classList.toggle('open', isOpen);
+        el.style.display = isOpen ? 'grid' : 'none';
+      }
       logStep('تبديل كارت الطبيب: ' + id, 'info', false, 'UI');
     };
 
@@ -1599,7 +1604,7 @@
               </div>
               <span class="badge ${d.eng >= 70 ? '' : 'warn'}">تفاعل ${d.eng}%</span>
             </button>
-            <div id="doc-body-${d.id}" class="doc-body ${isOpen}">
+            <div id="doc-body-${d.id}" class="doc-body ${isOpen}" style="display:${isOpen ? 'grid' : 'none'};">
               <div class="row">${call}${wa}${maps}${manageBtns}</div>
               <div class="row">
                 <button class="btn-secondary" type="button" onclick="quickStatus('${d.id}','موجود')">موجود</button>
