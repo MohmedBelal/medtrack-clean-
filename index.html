@@ -742,12 +742,21 @@
           await bootSession();
           logStep('مرحباً بك في MedTrack.', 'ok', true, 'AUTH_OK');
         } else {
-          // بعد إنشاء الحساب وبانتظار تأكيد الإيميل: نجهز تبويب الدخول جاهز
           tabLogin.onclick();
           logStep('تم إنشاء الحساب! افتح إيميلك واضغط رابط التأكيد وهيدخلك التطبيق تلقائياً على طول.', 'ok', true, 'AUTH_MAIL');
         }
       } catch (e) {
-        logStep('LOGIN ERR: ' + e.message, 'err', true, 'AUTH_ERR');
+        const msg = String(e.message || '');
+        if (/already registered|already exists|user_repeated_signup/i.test(msg)) {
+          tabLogin.onclick();
+          logStep('هذا الإيميل يوجد له حساب سابق برجاء تسجيل الدخول', 'info', true, 'AUTH_EXISTS');
+        } else if (/invalid login credentials/i.test(msg)) {
+          logStep('بيانات الدخول غير صحيحة؛ راجع البريد الإلكتروني وكلمة المرور.', 'err', true, 'AUTH_ERR');
+        } else if (/email not confirmed/i.test(msg)) {
+          logStep('الحساب بانتظار تأكيد البريد الإلكتروني؛ افتح رسالة التأكيد أولاً.', 'info', true, 'AUTH_UNCONFIRMED');
+        } else {
+          logStep('تعذر إتمام العملية: ' + msg, 'err', true, 'AUTH_ERR');
+        }
       } finally {
         authSubmitBtn.disabled = false;
         authSubmitBtn.textContent = authMode === 'login' ? 'دخول' : 'إنشاء حساب';
