@@ -86,7 +86,7 @@
     .bottom-nav.admin-nav { grid-template-columns:repeat(5,1fr); }
     .nav-btn { background:transparent; color:var(--muted); padding:8px 4px; border-radius:12px; font-size:12px; }
     .nav-btn.active { background:var(--brand-soft); color:var(--brand); }
-    .log-box { background:#102a23; color:#d1fae5; padding:12px; border-radius:14px; font-size:12px; white-space:pre-wrap; word-break:break-word; max-height:260px; overflow:auto; }
+    .log-box { background:#102a23; color:#d1fae5; padding:12px; border-radius:14px; font-size:12px; white-space:pre-wrap; word-break:break-word; max-height:300px; overflow:auto; direction:ltr; text-align:left; }
   </style>
 </head>
 <body>
@@ -110,9 +110,10 @@
     <div id="rescueBar" class="alert info hidden">
       <div class="row">
         <span id="rescueText">حدث تعليق أثناء التحميل.</span>
-        <div style="display:flex;gap:8px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button id="rescueResetBtn" class="btn-primary" type="button">إعادة ضبط الكاش والفتح</button>
           <button id="rescueLoginBtn" class="btn-secondary" type="button">إظهار الدخول</button>
+          <button id="rescueCopyStepBtn" class="btn-secondary" type="button">نسخ STEP</button>
         </div>
       </div>
     </div>
@@ -230,9 +231,11 @@
         </div>
         <div class="card">
           <div class="row">
-            <strong style="font-size:16px;">اختبارات التشخيص (STEP)</strong>
+            <strong style="font-size:16px;">سجل التشخيص والاختبارات (STEP)</strong>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button id="runTestsBtn" class="btn-primary" type="button">تشغيل الفحص الكامل</button>
+              <button id="copyStepBtn" class="btn-secondary" type="button">نسخ STEP</button>
+              <button id="downloadStepBtn" class="btn-secondary" type="button">تنزيل .txt</button>
               <button id="clearStepBtn" class="btn-secondary" type="button">مسح السجل</button>
             </div>
           </div>
@@ -281,6 +284,7 @@
     const DESIGNER_WHATSAPP = '201003278567';
     const ADMIN_EMAIL = 'mohmedbelal12345@gmail.com';
     const SESSION_KEY = 'medtrack_session_v1';
+    const STEP_STORAGE_KEY = 'medtrack_step_log_v1';
 
     const alertBox = document.getElementById('alertBox');
     const rescueBar = document.getElementById('rescueBar');
@@ -290,41 +294,32 @@
     const appSection = document.getElementById('appSection');
     const bottomNav = document.getElementById('bottomNav');
     const navLogsBtn = document.getElementById('navLogsBtn');
-    const stepLines = ['STEP 0: الصفحة اتحملت'];
+
+    let stepCounter = 0;
+    const stepLines = [];
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(STEP_STORAGE_KEY) || '[]');
+      if (Array.isArray(saved) && saved.length) stepLines.push(...saved);
+    } catch (_) {}
+    if (!stepLines.length) stepLines.push('STEP 0: الصفحة اتحملت');
+    if (stepLogBox) stepLogBox.textContent = stepLines.slice(-120).join('\n');
+
     let alertTimer = null;
 
-    function showRescue(reason) {
-      rescueText.textContent = 'تعليق/خطأ: ' + reason;
-      rescueBar.classList.remove('hidden');
+    function persistStepLog() {
+      try { sessionStorage.setItem(STEP_STORAGE_KEY, JSON.stringify(stepLines.slice(-120))); } catch (_) {}
     }
 
-    document.getElementById('rescueLoginBtn').onclick = () => {
-      try { sessionStorage.removeItem(SESSION_KEY); } catch (_) {}
-      authSection.classList.remove('hidden');
-      appSection.classList.add('hidden');
-      bottomNav.classList.add('hidden');
-      rescueBar.classList.add('hidden');
-    };
-
-    document.getElementById('rescueResetBtn').onclick = async () => {
-      try { sessionStorage.removeItem(SESSION_KEY); } catch (_) {}
-      try {
-        if ('serviceWorker' in navigator) {
-          const regs = await navigator.serviceWorker.getRegistrations();
-          await Promise.all(regs.map((r) => r.unregister()));
-        }
-        if ('caches' in window) {
-          const keys = await caches.keys();
-          await Promise.all(keys.map((k) => caches.delete(k)));
-        }
-      } catch (_) {}
-      location.replace(location.pathname + '?v=' + Date.now());
-    };
-
-    function logStep(msg, type = 'info', showBanner = true) {
+    function logStep(msg, type = 'info', showBanner = true, stepTag = '') {
+      stepCounter += 1;
       const time = new Date().toLocaleTimeString('ar-EG', { hour12:false });
-      stepLines.push(`[${time}] ${msg}`);
-      if (stepLogBox) stepLogBox.textContent = stepLines.slice(-50).join('\n');
+      const tag = stepTag ? ` [STEP ${stepTag}]` : ` [#${stepCounter}]`;
+      stepLines.push(`[${time}]${tag} ${msg}`);
+      persistStepLog();
+      if (stepLogBox) {
+        stepLogBox.textContent = stepLines.slice(-120).join('\n');
+        stepLogBox.scrollTop = stepLogBox.scrollHeight;
+      }
       if (!showBanner) return;
       alertBox.textContent = msg;
       alertBox.className = 'alert ' + type;
@@ -332,30 +327,46 @@
       if (type === 'ok') alertTimer = setTimeout(() => { alertBox.className = 'alert'; alertBox.textContent = ''; }, 3800);
     }
 
-    window.onerror = (m, s, l) => { logStep(`ERR@${l}: ${m}`, 'err', true); showRescue(m); };
-    window.onunhandledrejection = (e) => { const m = e.reason?.message || String(e.reason); logStep(`PROMISE ERR: ${m}`, 'err', true); showRescue(m); };
-
-    authSection.classList.remove('hidden');
-
-    let deferredPrompt = null;
-    const installBtn = document.getElementById('installBtn');
-    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-    if (isStandalone) installBtn.classList.add('hidden');
-
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-      navigator.serviceWorker.register('./sw.js', { scope: './' })
-        .then((reg) => logStep('PWA: SW v5 مسجل', 'ok', false))
-        .catch((err) => logStep('PWA SW ERR: ' + err.message, 'err', false));
+    function showRescue(reason) {
+      rescueText.textContent = 'تعليق/خطأ: ' + reason;
+      rescueBar.classList.remove('hidden');
     }
 
-    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; installBtn.classList.remove('hidden'); });
-    installBtn.onclick = async () => {
-      if (deferredPrompt) { deferredPrompt.prompt(); const c = await deferredPrompt.userChoice.catch(()=>null); deferredPrompt = null; if (c?.outcome === 'accepted') installBtn.classList.add('hidden'); return; }
-      const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
-      logStep(isIos ? 'على iPhone: اضغط Share ثم Add to Home Screen.' : 'احذف الاختصار القديم ثم افتح ⋮ ← Install app.', 'info', true);
-    };
-    window.addEventListener('appinstalled', () => installBtn.classList.add('hidden'));
+    async function copyStepText() {
+      const text = stepLines.join('\n');
+      try { await navigator.clipboard.writeText(text); logStep('تم نسخ سجل STEP.', 'ok', true, 'COPY'); }
+      catch (_) { logStep('تعذر النسخ التلقائي؛ انسخه من مربع السجل.', 'info', true, 'COPY'); }
+    }
 
-    let sess = null;
-    try { sess = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null'); } catch (_) {}
-    function saveSession(s) { sess = s; try { s ? sessionStora
+    document.getElementById('copyStepBtn').onclick = copyStepText;
+    document.getElementById('rescueCopyStepBtn').onclick = copyStepText;
+
+    document.getElementById('downloadStepBtn').onclick = () => {
+      const blob = new Blob([stepLines.join('\n')], { type:'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `medtrack-step-${new Date().toISOString().slice(0,10)}.txt`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      logStep('تم تنزيل ملف سجل STEP.', 'ok', true, 'EXPORT');
+    };
+
+    document.getElementById('clearStepBtn').onclick = () => {
+      stepCounter = 0;
+      stepLines.length = 0;
+      stepLines.push('STEP 0: تم مسح السجل');
+      persistStepLog();
+      stepLogBox.textContent = stepLines.join('\n');
+    };
+
+    document.getElementById('rescueLoginBtn').onclick = () => {
+      logStep('الضغط على إظهار الدخول ومسح الجلسة', 'info', false, 'RESCUE');
+      try { sessionStorage.removeItem(SESSION_KEY); } catch (_) {}
+      authSection.classList.remove('hidden');
+      appSection.classList.add('hidden');
+      bottomNav.classList.add('hidden');
+      rescueBar.classList.add('hidden');
+    };
+
+    document.g
