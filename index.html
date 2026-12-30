@@ -9,8 +9,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="MedTrack" />
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
+  <link rel="apple-touch-icon" sizes="512x512" href="./icon-512.png" />
   <title>MedTrack</title>
   <style>
     :root {
@@ -215,7 +215,7 @@
   <header>
     <div class="brand-wrap">
       <div class="brand-logo" aria-hidden="true">
-        <img src="./icon-192.png" alt="MedTrack" onerror="this.style.display='none'" />
+        <img src="./icon-512.png" alt="MedTrack" onerror="this.style.display='none'" />
       </div>
       <strong style="font-size:18px;">MedTrack</strong>
     </div>
@@ -522,9 +522,9 @@
     if (isStandalone) installBtn.classList.add('hidden');
 
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-      logStep('بدء تسجيل Service Worker v8', 'info', false, 'SW_REG');
+      logStep('بدء تسجيل Service Worker v9', 'info', false, 'SW_REG');
       navigator.serviceWorker.register('./sw.js', { scope: './' })
-        .then(() => logStep('PWA: SW v8 مسجل', 'ok', false, 'SW_OK'))
+        .then(() => logStep('PWA: SW v9 مسجل', 'ok', false, 'SW_OK'))
         .catch((err) => logStep('PWA SW ERR: ' + err.message, 'err', false, 'SW_ERR'));
     }
 
@@ -556,7 +556,6 @@
       try { s ? sessionStorage.setItem(SESSION_KEY, JSON.stringify(s)) : sessionStorage.removeItem(SESSION_KEY); } catch (_) {}
     }
 
-    // قراءة رابط تأكيد الإيميل من Supabase والدخول التلقائي مباشرة
     function captureAuthHash() {
       const hash = window.location.hash || '';
       if (!hash.includes('access_token=')) return false;
@@ -969,11 +968,7 @@
       if (!isAdmin) return logStep('هذا القسم متاح للأدمن فقط.', 'err', true, 'TEST');
       for (const f of [
         './manifest.webmanifest',
-        './manifest.json',
         './sw.js',
-        './apple-touch-icon.png',
-        './favicon-32.png',
-        './icon-192.png',
         './icon-512.png',
         './icon-maskable-512.png'
       ]) {
