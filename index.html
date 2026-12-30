@@ -165,7 +165,18 @@
 
     .doc-toggle { width: 100%; background: transparent; color: var(--ink); padding: 0; justify-content: space-between; text-align: right; }
     .doc-body { display: none; border-top: 1px solid var(--line); padding-top: 10px; }
-    .doc-body.open { display: grid; gap: 8px; }
+    .doc-body.open { display: grid; gap: 10px; }
+
+    .timeline {
+      background: #f5f9f8;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+      display: grid;
+      gap: 6px;
+    }
+    .timeline-row { font-size: 12px; color: var(--muted); border-bottom: 1px dashed var(--line); padding-bottom: 5px; }
+    .timeline-row:last-child { border-bottom: 0; padding-bottom: 0; }
 
     .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
@@ -174,6 +185,14 @@
 
     .badge { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--brand-soft); color: var(--ok); }
     .badge.warn { background: var(--warn-soft); color: var(--warn); }
+
+    .boot-loader {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 14px;
+    }
 
     #mapWrap { margin-top: 12px; }
     #map { height: 280px; border-radius: 15px; border: 1px solid var(--line); overflow: hidden; }
@@ -229,6 +248,13 @@
   <main class="container">
     <div id="alertBox" class="alert" role="status" aria-live="polite"></div>
 
+    <div id="offlineSyncBar" class="alert info hidden">
+      <div class="row">
+        <span id="offlineSyncText">يوجد عناصر بانتظار المزامنة عند عودة الإنترنت.</span>
+        <button id="syncNowBtn" class="btn-primary" type="button">مزامنة الآن</button>
+      </div>
+    </div>
+
     <div id="rescueBar" class="alert info hidden">
       <div class="row">
         <span id="rescueText">حدث تعليق أثناء التحميل.</span>
@@ -240,7 +266,9 @@
       </div>
     </div>
 
-    <section id="authSection" class="card" style="max-width:440px;margin:18px auto;width:100%;">
+    <div id="bootLoader" class="card boot-loader">جاري تجهيز MedTrack...</div>
+
+    <section id="authSection" class="card hidden" style="max-width:440px;margin:18px auto;width:100%;">
       <div class="tabs">
         <button id="tabLogin" class="tab active" type="button">دخول</button>
         <button id="tabSignup" class="tab" type="button">حساب جديد</button>
@@ -262,6 +290,7 @@
           <div class="row">
             <strong style="font-size:16px;">تقريري الشخصي اليومي</strong>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="shareWaSummaryBtn" class="btn-primary" type="button">مشاركة واتساب</button>
               <button id="copySummaryBtn" class="btn-secondary" type="button">نسخ ملخص اليوم</button>
               <select id="adminRepFilter" class="hidden" style="width:auto;margin:0;">
                 <option value="mine">تقريري أنا فقط</option>
@@ -298,6 +327,14 @@
           </div>
           <div id="remainingList"></div>
         </div>
+
+        <div class="card">
+          <div class="row">
+            <strong style="font-size:16px;">أطباء يحتاجون متابعة (منسيّون)</strong>
+            <span class="badge warn">+14 يوم</span>
+          </div>
+          <div id="overdueList"></div>
+        </div>
       </div>
 
       <div id="viewDoctors" class="view hidden">
@@ -310,6 +347,7 @@
               <button id="sortGeo" class="btn-secondary" type="button">الأقرب</button>
               <button id="sortEng" class="btn-secondary" type="button">الأعلى تفاعلاً</button>
               <button id="myLoc" class="btn-secondary" type="button">موقعي</button>
+              <button id="clearFiltersBtn" class="btn-secondary" type="button">مسح الفلاتر</button>
             </div>
           </div>
           <div id="mapWrap" class="hidden"><div id="map"></div></div>
@@ -348,7 +386,10 @@
 
       <div id="viewLogs" class="view hidden">
         <div class="card">
-          <strong style="font-size:16px;">آخر الزيارات المسجلة</strong>
+          <div class="row">
+            <strong style="font-size:16px;">آخر الزيارات المسجلة</strong>
+            <button id="exportCsvBtn" class="btn-primary" type="button">تصدير CSV</button>
+          </div>
           <div id="visitsList" style="margin-top:8px;"></div>
         </div>
         <div class="card">
@@ -407,11 +448,16 @@
     const ADMIN_EMAIL = 'mohmedbelal12345@gmail.com';
     const SESSION_KEY = 'medtrack_session_v1';
     const STEP_STORAGE_KEY = 'medtrack_step_log_v1';
+    const FILTERS_STORAGE_KEY = 'medtrack_filters_v1';
+    const OFFLINE_QUEUE_KEY = 'medtrack_offline_queue_v1';
 
     const alertBox = document.getElementById('alertBox');
+    const offlineSyncBar = document.getElementById('offlineSyncBar');
+    const offlineSyncText = document.getElementById('offlineSyncText');
     const rescueBar = document.getElementById('rescueBar');
     const rescueText = document.getElementById('rescueText');
     const stepLogBox = document.getElementById('stepLogBox');
+    const bootLoader = document.getElementById('bootLoader');
     const authSection = document.getElementById('authSection');
     const appSection = document.getElementById('appSection');
     const bottomNav = document.getElementById('bottomNav');
@@ -456,6 +502,80 @@
       rescueBar.classList.remove('hidden');
     }
 
+    // ---- Offline Queue ----
+    function getOfflineQueue() {
+      try { return JSON.parse(localStorage.getItem(OFFLINE_QUEUE_KEY) || '[]'); }
+      catch (_) { return []; }
+    }
+    function setOfflineQueue(q) {
+      try { localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(q)); } catch (_) {}
+      updateOfflineBanner();
+    }
+    function enqueueOffline(item) {
+      const q = getOfflineQueue();
+      q.push({ ...item, queued_at: new Date().toISOString() });
+      setOfflineQueue(q);
+    }
+    function updateOfflineBanner() {
+      const q = getOfflineQueue();
+      if (q.length > 0) {
+        offlineSyncText.textContent = `بانتظار المزامنة: ${q.length} عملية محفوظة محلياً.`;
+        offlineSyncBar.classList.remove('hidden');
+      } else {
+        offlineSyncBar.classList.add('hidden');
+      }
+    }
+    async function flushOfflineQueue() {
+      if (!navigator.onLine || !sess?.access_token) return;
+      const q = getOfflineQueue();
+      if (!q.length) return;
+      const remaining = [];
+      let synced = 0;
+      for (const item of q) {
+        try {
+          await api(item.path, { method: item.method || 'POST', body: JSON.stringify(item.body) });
+          synced += 1;
+        } catch (e) {
+          remaining.push(item);
+        }
+      }
+      setOfflineQueue(remaining);
+      if (synced > 0) {
+        logStep(`تمت مزامنة ${synced} عملية محفوظة بنجاح.`, 'ok', true, 'SYNC');
+        await Promise.allSettled([loadStatuses(), loadReport()]);
+      }
+    }
+    document.getElementById('syncNowBtn').onclick = flushOfflineQueue;
+    window.addEventListener('online', flushOfflineQueue);
+
+    // ---- Filters Persistence ----
+    function saveFilters() {
+      try {
+        localStorage.setItem(FILTERS_STORAGE_KEY, JSON.stringify({
+          q: filterArea.value || '',
+          spec: filterSpec.value || '',
+          reg: filterRegion.value || '',
+          time: filterTime.value || '',
+          onlyRem: !!onlyRemaining,
+          sort: sortMode
+        }));
+      } catch (_) {}
+    }
+    function loadSavedFilters() {
+      try {
+        const f = JSON.parse(localStorage.getItem(FILTERS_STORAGE_KEY) || 'null');
+        if (!f) return null;
+        if (typeof f.q === 'string') filterArea.value = f.q;
+        if (typeof f.time === 'string') filterTime.value = f.time;
+        if (typeof f.onlyRem === 'boolean') {
+          onlyRemaining = f.onlyRem;
+          document.getElementById('onlyRemBtn').classList.toggle('btn-primary', onlyRemaining);
+        }
+        if (f.sort === 'engagement' || f.sort === 'geo') sortMode = f.sort;
+        return f;
+      } catch (_) { return null; }
+    }
+
     async function copyStepText() {
       const text = stepLines.join('\n');
       try { await navigator.clipboard.writeText(text); logStep('تم نسخ سجل STEP.', 'ok', true, 'COPY'); }
@@ -487,6 +607,7 @@
     document.getElementById('rescueLoginBtn').onclick = () => {
       logStep('الضغط على إظهار الدخول ومسح الجلسة', 'info', false, 'RESCUE');
       try { sessionStorage.removeItem(SESSION_KEY); } catch (_) {}
+      bootLoader.classList.add('hidden');
       authSection.classList.remove('hidden');
       appSection.classList.add('hidden');
       bottomNav.classList.add('hidden');
@@ -513,8 +634,6 @@
 
     window.onerror = (m, s, l) => { logStep(`ERR@${l}: ${m}`, 'err', true, 'WIN_ERR'); showRescue(m); };
     window.onunhandledrejection = (e) => { const m = e.reason?.message || String(e.reason); logStep(`PROMISE ERR: ${m}`, 'err', true, 'PROMISE'); showRescue(m); };
-
-    authSection.classList.remove('hidden');
 
     let deferredPrompt = null;
     const installBtn = document.getElementById('installBtn');
@@ -624,6 +743,7 @@
     let authMode = 'login', currentUser = null, isAdmin = false, sortMode = 'geo', userCoords = null, onlyRemaining = false;
     let doctors = [], todayStatuses = {}, visits = [], remainingIds = new Set(), map = null, markersLayer = null, mapVisible = false, editingId = null, pendingDeleteId = null;
     const expandedDocs = new Set();
+    let savedFiltersSnapshot = loadSavedFilters();
 
     const canManageDoctor = (d) => isAdmin || (currentUser?.id && (d.created_by === currentUser.id || d.rep_id === currentUser.id));
 
@@ -659,13 +779,15 @@
     function syncDoctorFilters() {
       const specEl = document.getElementById('filterSpec');
       const regEl = document.getElementById('filterRegion');
-      const curSpec = specEl.value, curReg = regEl.value;
+      const curSpec = specEl.value || savedFiltersSnapshot?.spec || '';
+      const curReg = regEl.value || savedFiltersSnapshot?.reg || '';
       const specs = [...new Set(doctors.map(d => (d.specialty || '').trim()).filter(Boolean))].sort();
       const regs = [...new Set(doctors.map(d => (d.area || '').trim()).filter(Boolean))].sort();
       specEl.innerHTML = '<option value="">كل التخصصات</option>' + specs.map(s => `<option value="${s.replace(/"/g, '&quot;')}">${s}</option>`).join('');
       regEl.innerHTML = '<option value="">كل المناطق</option>' + regs.map(r => `<option value="${r.replace(/"/g, '&quot;')}">${r}</option>`).join('');
       if (specs.includes(curSpec)) specEl.value = curSpec;
       if (regs.includes(curReg)) regEl.value = curReg;
+      savedFiltersSnapshot = null;
     }
 
     function applyRoleVisibility() {
@@ -705,18 +827,12 @@
 
     authSubmitBtn.onclick = async () => {
       const rawEmail = document.getElementById('authEmail').value || '';
-      const email = rawEmail
-        .replace(/[\u200B-\u200D\uFEFF\u00A0\s]+/g, '')
-        .toLowerCase();
+      const email = rawEmail.replace(/[\u200B-\u200D\uFEFF\u00A0\s]+/g, '').toLowerCase();
       const password = document.getElementById('authPassword').value;
       const fullName = document.getElementById('authName').value.trim();
 
-      if (!email || !password) {
-        return logStep('أدخل البريد الإلكتروني وكلمة المرور.', 'err', true, 'AUTH');
-      }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        return logStep('صيغة البريد الإلكتروني غير صحيحة؛ تأكد من عدم وجود مسافات أو حروف زائدة.', 'err', true, 'AUTH');
-      }
+      if (!email || !password) return logStep('أدخل البريد الإلكتروني وكلمة المرور.', 'err', true, 'AUTH');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return logStep('صيغة البريد الإلكتروني غير صحيحة؛ تأكد من عدم وجود مسافات أو حروف زائدة.', 'err', true, 'AUTH');
 
       authSubmitBtn.disabled = true;
       authSubmitBtn.textContent = authMode === 'login' ? 'جاري الدخول...' : 'جاري إنشاء الحساب...';
@@ -729,11 +845,7 @@
 
         const data = await api(endpoint, {
           method: 'POST',
-          body: JSON.stringify(
-            authMode === 'login'
-              ? { email, password }
-              : { email, password, data: { full_name: fullName } }
-          )
+          body: JSON.stringify(authMode === 'login' ? { email, password } : { email, password, data: { full_name: fullName } })
         });
 
         if (data?.access_token) {
@@ -764,13 +876,19 @@
 
     document.getElementById('logoutBtn').onclick = () => { saveSession(null); location.reload(); };
     document.getElementById('adminRepFilter').onchange = loadReport;
-    document.getElementById('sortGeo').onclick = () => { sortMode = 'geo'; renderDoctors(); };
-    document.getElementById('sortEng').onclick = () => { sortMode = 'engagement'; renderDoctors(); };
-    document.getElementById('filterArea').oninput = renderDoctors;
-    document.getElementById('filterSpec').onchange = renderDoctors;
-    document.getElementById('filterRegion').onchange = renderDoctors;
-    document.getElementById('filterTime').onchange = renderDoctors;
-    document.getElementById('onlyRemBtn').onclick = (e) => { onlyRemaining = !onlyRemaining; e.target.classList.toggle('btn-primary', onlyRemaining); renderDoctors(); };
+    document.getElementById('sortGeo').onclick = () => { sortMode = 'geo'; saveFilters(); renderDoctors(); };
+    document.getElementById('sortEng').onclick = () => { sortMode = 'engagement'; saveFilters(); renderDoctors(); };
+    document.getElementById('filterArea').oninput = () => { saveFilters(); renderDoctors(); };
+    document.getElementById('filterSpec').onchange = () => { saveFilters(); renderDoctors(); };
+    document.getElementById('filterRegion').onchange = () => { saveFilters(); renderDoctors(); };
+    document.getElementById('filterTime').onchange = () => { saveFilters(); renderDoctors(); };
+    document.getElementById('onlyRemBtn').onclick = (e) => { onlyRemaining = !onlyRemaining; e.target.classList.toggle('btn-primary', onlyRemaining); saveFilters(); renderDoctors(); };
+    document.getElementById('clearFiltersBtn').onclick = () => {
+      filterArea.value = ''; filterSpec.value = ''; filterRegion.value = ''; filterTime.value = '';
+      onlyRemaining = false; sortMode = 'geo';
+      document.getElementById('onlyRemBtn').classList.remove('btn-primary');
+      saveFilters(); renderDoctors();
+    };
 
     document.getElementById('toggleMapBtn').onclick = async () => {
       mapVisible = !mapVisible; document.getElementById('mapWrap').classList.toggle('hidden', !mapVisible);
@@ -839,12 +957,25 @@
     async function bootSession() {
       logStep('بدء bootSession', 'info', false, 'BOOT_1');
       captureAuthHash();
+      updateOfflineBanner();
       isAdmin = false; applyRoleVisibility();
-      authSection.classList.remove('hidden'); appSection.classList.add('hidden'); bottomNav.classList.add('hidden');
-      if (!sess?.access_token) { logStep('لا توجد جلسة محفوظة', 'info', false, 'BOOT_NO_SESS'); return; }
+      if (!sess?.access_token) {
+        bootLoader.classList.add('hidden');
+        authSection.classList.remove('hidden');
+        appSection.classList.add('hidden');
+        bottomNav.classList.add('hidden');
+        logStep('لا توجد جلسة محفوظة', 'info', false, 'BOOT_NO_SESS');
+        return;
+      }
       try {
         currentUser = sess.user || await api('/auth/v1/user');
-        if (!currentUser) { saveSession(null); return; }
+        if (!currentUser) {
+          saveSession(null);
+          bootLoader.classList.add('hidden');
+          authSection.classList.remove('hidden');
+          return;
+        }
+        bootLoader.classList.add('hidden');
         authSection.classList.add('hidden'); appSection.classList.remove('hidden'); bottomNav.classList.remove('hidden');
         document.getElementById('logoutBtn').classList.remove('hidden');
         const hn = document.getElementById('headerName'); hn.textContent = currentUser.email || 'مندوب'; hn.classList.remove('hidden');
@@ -858,12 +989,55 @@
         applyRoleVisibility();
         await Promise.allSettled([loadDoctors(), loadStatuses(), loadReport()]);
         if (isAdmin) await loadAdminStats();
+        await flushOfflineQueue();
         logStep('اكتمل تحميل التطبيق', 'ok', false, 'BOOT_DONE');
-      } catch (e) { logStep('BOOT ERR: ' + e.message, 'err', true, 'BOOT_ERR'); showRescue(e.message); }
+      } catch (e) {
+        bootLoader.classList.add('hidden');
+        authSection.classList.remove('hidden');
+        logStep('BOOT ERR: ' + e.message, 'err', true, 'BOOT_ERR');
+        showRescue(e.message);
+      }
     }
 
-    async function loadDoctors() { try { doctors = await api('/rest/v1/doctors?select=*&order=created_at.desc') || []; } catch (e) { doctors = []; logStep('DOCS ERR: ' + e.message, 'err', false, 'DOCS'); } syncDoctorFilters(); renderDoctors(); }
-    async function loadStatuses() { const today = new Date().toISOString().slice(0, 10); todayStatuses = {}; try { const d = await api(`/rest/v1/doctor_availability_logs?select=*&day_key=eq.${today}&order=created_at.desc`) || []; d.forEach((r) => { if (!todayStatuses[r.doctor_id]) todayStatuses[r.doctor_id] = r; }); } catch (_) {} renderDoctors(); }
+    async function loadDoctors() {
+      try { doctors = await api('/rest/v1/doctors?select=*&order=created_at.desc') || []; }
+      catch (e) { doctors = []; logStep('DOCS ERR: ' + e.message, 'err', false, 'DOCS'); }
+      syncDoctorFilters();
+      renderOverdueDoctors();
+      renderDoctors();
+    }
+
+    async function loadStatuses() {
+      const today = new Date().toISOString().slice(0, 10);
+      todayStatuses = {};
+      try {
+        const d = await api(`/rest/v1/doctor_availability_logs?select=*&day_key=eq.${today}&order=created_at.desc`) || [];
+        d.forEach((r) => { if (!todayStatuses[r.doctor_id]) todayStatuses[r.doctor_id] = r; });
+      } catch (_) {}
+      renderDoctors();
+    }
+
+    function renderOverdueDoctors() {
+      const box = document.getElementById('overdueList');
+      if (!box) return;
+      const now = Date.now(), days14 = 14 * 86400000;
+      const lastVisitMap = {};
+      visits.forEach((v) => {
+        if (!v.visited_at) return;
+        const ts = new Date(v.visited_at).getTime();
+        if (!lastVisitMap[v.doctor_id] || ts > lastVisitMap[v.doctor_id]) lastVisitMap[v.doctor_id] = ts;
+      });
+      const overdue = doctors.filter((d) => {
+        const last = lastVisitMap[d.id];
+        return !last || (now - last > days14);
+      }).slice(0, 8);
+
+      box.innerHTML = overdue.map((d) => {
+        const last = lastVisitMap[d.id];
+        const info = last ? `آخر زيارة: ${Math.floor((now - last) / 86400000)} يوم` : 'لم تُسجّل زيارة بعد';
+        return `<div class="doc-item"><div class="row"><div><strong>${d.name}</strong><div class="muted">${d.specialty || '—'} · ${d.area || '—'}</div></div><span class="badge warn">${info}</span></div></div>`;
+      }).join('') || '<div class="muted" style="margin-top:8px;">ممتاز! كل الأطباء تمت متابعتهم خلال آخر 14 يوم.</div>';
+    }
 
     async function loadReport() {
       if (!currentUser) return;
@@ -878,7 +1052,8 @@
       statVisited.textContent = visitedIds.size; statDue.textContent = due.length; statRem.textContent = rem.length; statAvg.textContent = avg + '%';
       reminderText.textContent = rem.length ? 'باقي لك اليوم: ' + rem.map((v) => v.doctors?.name || 'طبيب').join('، ') : 'لا توجد زيارات متبقية متأخرة اليوم.';
       remainingList.innerHTML = rem.map((v) => `<div class="doc-item"><div class="row"><strong>${v.doctors?.name || 'طبيب'}</strong><span class="badge warn">موعد اليوم</span></div><div class="muted">${v.notes || 'بدون ملاحظات'}</div></div>`).join('') || '<div class="muted" style="margin-top:8px;">كل مواعيد اليوم منجزة.</div>';
-      visitsList.innerHTML = visits.slice(0, 10).map((v) => `<div class="doc-item"><div class="row"><strong>${v.doctors?.name || 'طبيب'}</strong><span class="badge">تفاعل ${v.engagement_score}%</span></div><div class="muted">${v.notes || 'بدون ملاحظات'} · ${v.next_visit_date ? 'القادم: ' + v.next_visit_date : 'بدون موعد قادم'}</div></div>`).join('') || '<div class="muted">لا توجد زيارات.</div>';
+      visitsList.innerHTML = visits.slice(0, 20).map((v) => `<div class="doc-item"><div class="row"><strong>${v.doctors?.name || 'طبيب'}</strong><span class="badge">تفاعل ${v.engagement_score}%</span></div><div class="muted">${v.notes || 'بدون ملاحظات'} · ${v.next_visit_date ? 'القادم: ' + v.next_visit_date : 'بدون موعد قادم'}</div></div>`).join('') || '<div class="muted">لا توجد زيارات.</div>';
+      renderOverdueDoctors();
       renderDoctors();
     }
 
@@ -914,8 +1089,13 @@
       doctorsList.innerHTML = list.map((d) => {
         const maps = (d.lat != null && d.lng != null) ? `<a class="btn-link btn-secondary" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${d.lat},${d.lng}">خرائط</a>` : '';
         const ph = (d.phone || '').replace(/\D/g, '');
+        const call = ph ? `<a class="btn-link btn-secondary" href="tel:${ph}">اتصال</a>` : '';
         const wa = ph ? `<a class="btn-link btn-secondary" target="_blank" rel="noopener" href="https://wa.me/${ph}">واتساب</a>` : '';
         const manageBtns = canManageDoctor(d) ? `<button class="btn-secondary" type="button" onclick="startEditDoctor('${d.id}')">تعديل</button><button class="btn-danger" type="button" onclick="deleteDoctor('${d.id}')">حذف</button>` : '';
+        const docHistory = visits.filter((x) => x.doctor_id === d.id).slice(0, 5);
+        const timelineHtml = docHistory.length
+          ? `<div class="timeline"><strong style="font-size:12px;">آخر ${docHistory.length} زيارات:</strong>${docHistory.map((h) => `<div class="timeline-row">${(h.visited_at || '').slice(0, 10)} · تفاعل ${h.engagement_score}% · ${h.notes || 'بدون ملاحظات'}</div>`).join('')}</div>`
+          : '';
         const isOpen = expandedDocs.has(d.id) ? 'open' : '';
         return `
           <div class="doc-item">
@@ -924,7 +1104,7 @@
               <span class="badge ${d.eng >= 70 ? '' : 'warn'}">تفاعل ${d.eng}%</span>
             </button>
             <div id="doc-body-${d.id}" class="doc-body ${isOpen}">
-              <div class="row">${maps}${wa}${manageBtns}</div>
+              <div class="row">${call}${wa}${maps}${manageBtns}</div>
               <div class="row">
                 <button class="btn-secondary" type="button" onclick="quickStatus('${d.id}','موجود')">موجود</button>
                 <button class="btn-secondary" type="button" onclick="quickStatus('${d.id}','معتذر')">معتذر</button>
@@ -938,6 +1118,7 @@
                 <input id="eng_${d.id}" type="number" min="0" max="100" value="${d.eng || 60}" style="margin:0;width:82px;" />
                 <button class="btn-primary" type="button" onclick="saveVisit('${d.id}')">حفظ زيارة</button>
               </div>
+              ${timelineHtml}
             </div>
           </div>`;
       }).join('') || '<div class="muted">لا يوجد أطباء.</div>';
@@ -945,11 +1126,17 @@
 
     async function insertStatus(id, text) {
       if (!currentUser) return logStep('سجّل دخول أولاً.', 'err', true, 'ST');
+      const body = { doctor_id: id, user_id: currentUser.id, day_key: new Date().toISOString().slice(0, 10), status_text: text, status_type: 'info' };
+      todayStatuses[id] = { ...body, created_at: new Date().toISOString() };
+      renderDoctors();
       try {
-        await api('/rest/v1/doctor_availability_logs', { method: 'POST', body: JSON.stringify({ doctor_id: id, user_id: currentUser.id, day_key: new Date().toISOString().slice(0, 10), status_text: text, status_type: 'info' }) });
+        if (!navigator.onLine) throw new Error('OFFLINE');
+        await api('/rest/v1/doctor_availability_logs', { method: 'POST', body: JSON.stringify(body) });
         logStep('تم حفظ الحالة: ' + text, 'ok', true, 'ST');
-        await loadStatuses();
-      } catch (e) { logStep(e.message, 'err', true, 'ST'); }
+      } catch (e) {
+        enqueueOffline({ path: '/rest/v1/doctor_availability_logs', method: 'POST', body });
+        logStep('انقطع الاتصال: تم حفظ الحالة محلياً وستُرفع تلقائياً عند عودة الإنترنت.', 'info', true, 'ST_OFFLINE');
+      }
     }
     window.quickStatus = (id, t) => insertStatus(id, t);
     window.saveStatus = async (id) => { const t = document.getElementById('st_' + id).value.trim(); if (t) await insertStatus(id, t); };
@@ -957,21 +1144,43 @@
       if (!currentUser) return logStep('سجّل دخول أولاً.', 'err', true, 'VS');
       const notes = document.getElementById('note_' + id).value.trim(), next_visit_date = document.getElementById('next_' + id).value || null;
       const engagement_score = Math.max(0, Math.min(100, parseInt(document.getElementById('eng_' + id).value || '50', 10)));
+      const body = { doctor_id: id, rep_id: currentUser.id, notes, next_visit_date, engagement_score };
       try {
-        await api('/rest/v1/doctor_visits', { method: 'POST', body: JSON.stringify({ doctor_id: id, rep_id: currentUser.id, notes, next_visit_date, engagement_score }) });
+        if (!navigator.onLine) throw new Error('OFFLINE');
+        await api('/rest/v1/doctor_visits', { method: 'POST', body: JSON.stringify(body) });
         logStep('تم حفظ الزيارة.', 'ok', true, 'VS');
         await loadReport();
-      } catch (e) { logStep(e.message, 'err', true, 'VS'); }
+      } catch (e) {
+        enqueueOffline({ path: '/rest/v1/doctor_visits', method: 'POST', body });
+        logStep('انقطع الاتصال: تم حفظ الزيارة محلياً وستُرفع تلقائياً عند عودة الإنترنت.', 'info', true, 'VS_OFFLINE');
+      }
+    };
+
+    document.getElementById('exportCsvBtn').onclick = () => {
+      if (!isAdmin) return logStep('هذا الإجراء متاح للأدمن فقط.', 'err', true, 'CSV');
+      if (!visits.length) return logStep('لا توجد زيارات لتصديرها.', 'info', true, 'CSV');
+      const header = ['التاريخ', 'الطبيب', 'التفاعل', 'الموعد القادم', 'ملاحظات'];
+      const rows = visits.map((v) => [
+        (v.visited_at || '').slice(0, 10),
+        `"${String(v.doctors?.name || '').replace(/"/g, '""')}"`,
+        v.engagement_score ?? '',
+        v.next_visit_date || '',
+        `"${String(v.notes || '').replace(/"/g, '""')}"`
+      ].join(','));
+      const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `medtrack-visits-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      logStep('تم تصدير ملف CSV بنجاح.', 'ok', true, 'CSV');
     };
 
     document.getElementById('runTestsBtn').onclick = async () => {
       if (!isAdmin) return logStep('هذا القسم متاح للأدمن فقط.', 'err', true, 'TEST');
-      for (const f of [
-        './manifest.webmanifest',
-        './sw.js',
-        './icon-512.png',
-        './icon-maskable-512.png'
-      ]) {
+      for (const f of ['./manifest.webmanifest', './sw.js', './icon-512.png', './icon-maskable-512.png']) {
         try { const r = await fetch(f); logStep(`ASSET ${f}: HTTP ${r.status}`, r.ok ? 'ok' : 'err', false, 'ASSET'); }
         catch (e) { logStep(`ASSET ${f}: ${e.message}`, 'err', false, 'ASSET'); }
       }
@@ -982,10 +1191,22 @@
       logStep('انتهى الفحص.', 'ok', true, 'TEST_END');
     };
 
+    const buildSummaryText = () =>
+      `تقرير MedTrack اليومي (${new Date().toISOString().slice(0, 10)})\n` +
+      `المندوب: ${document.getElementById('headerName').textContent || currentUser?.email || ''}\n` +
+      `• زرتهم اليوم: ${statVisited.textContent}\n` +
+      `• مواعيد اليوم: ${statDue.textContent}\n` +
+      `• المتبقي: ${statRem.textContent}\n` +
+      `• متوسط التفاعل: ${statAvg.textContent}`;
+
     document.getElementById('copySummaryBtn').onclick = async () => {
-      const txt = `ملخص MedTrack: زرتهم ${statVisited.textContent} | مواعيد ${statDue.textContent} | متبقي ${statRem.textContent} | متوسط التفاعل ${statAvg.textContent}`;
+      const txt = buildSummaryText();
       try { await navigator.clipboard.writeText(txt); logStep('تم نسخ الملخص.', 'ok', true, 'SUM'); } catch (_) { logStep(txt, 'info', true, 'SUM'); }
     };
+    document.getElementById('shareWaSummaryBtn').onclick = () => {
+      window.open(`https://wa.me/?text=${encodeURIComponent(buildSummaryText())}`, '_blank', 'noopener');
+    };
+
     document.getElementById('copyEmailBtn').onclick = async () => { try { await navigator.clipboard.writeText(DESIGNER_EMAIL); logStep('تم نسخ البريد.', 'ok', true, 'FB'); } catch (_) {} };
     const buildFb = () => `[MedTrack - ${fbType.value}]\nالمستخدم: ${currentUser?.email || 'غير مسجل'}\nالرسالة: ${fbMessage.value.trim()}`;
     document.getElementById('copyFbBtn').onclick = async () => { if (!fbMessage.value.trim()) return logStep('اكتب الرسالة أولاً.', 'err', true, 'FB'); try { await navigator.clipboard.writeText(buildFb()); logStep('تم نسخ الرسالة.', 'ok', true, 'FB'); } catch (_) {} };
