@@ -727,7 +727,7 @@
     }
 
     window.openExistingDoctor = (id) => {
-      expandedDocs.add(id);
+      expandedDocs.add(String(id));
       switchView('viewDoctors');
       renderDoctors();
       logStep('تم فتح كارت الطبيب المسجل مسبقاً.', 'info', true, 'DUP');
@@ -1132,14 +1132,15 @@
     const canManageDoctor = (d) => isAdmin || (currentUser?.id && (d.created_by === currentUser.id || d.rep_id === currentUser.id));
 
     window.toggleDocBody = (id) => {
-      if (expandedDocs.has(id)) expandedDocs.delete(id); else expandedDocs.add(id);
-      const el = document.getElementById('doc-body-' + id);
+      const key = String(id);
+      if (expandedDocs.has(key)) expandedDocs.delete(key); else expandedDocs.add(key);
+      const el = document.getElementById('doc-body-' + key);
+      const isOpen = expandedDocs.has(key);
       if (el) {
-        const isOpen = expandedDocs.has(id);
         el.classList.toggle('open', isOpen);
-        el.style.display = isOpen ? 'grid' : 'none';
+        el.style.setProperty('display', isOpen ? 'grid' : 'none', 'important');
       }
-      logStep('تبديل كارت الطبيب: ' + id, 'info', false, 'UI');
+      logStep('تبديل كارت الطبيب: ' + key + ' -> ' + (isOpen ? 'OPEN' : 'CLOSED'), 'info', true, 'UI');
     };
 
     async function loadAdminStats() {
@@ -1587,7 +1588,7 @@
         const timelineHtml = docHistory.length
           ? `<div class="timeline"><strong style="font-size:12px;">آخر ${docHistory.length} زيارات:</strong>${docHistory.map((h) => `<div class="timeline-row">${(h.visited_at || '').slice(0, 10)} · تفاعل ${h.engagement_score}% · ${h.notes || 'بدون ملاحظات'}</div>`).join('')}</div>`
           : '';
-        const isOpen = expandedDocs.has(d.id) ? 'open' : '';
+        const isOpen = expandedDocs.has(String(d.id)) ? 'open' : '';
         return `
           <div class="doc-item">
             <button class="doc-toggle" type="button" onclick="toggleDocBody('${d.id}')">
@@ -1604,7 +1605,7 @@
               </div>
               <span class="badge ${d.eng >= 70 ? '' : 'warn'}">تفاعل ${d.eng}%</span>
             </button>
-            <div id="doc-body-${d.id}" class="doc-body ${isOpen}" style="display:${isOpen ? 'grid' : 'none'};">
+            <div id="doc-body-${d.id}" class="doc-body ${isOpen}" style="display:${isOpen ? 'grid !important' : 'none !important'};">
               <div class="row">${call}${wa}${maps}${manageBtns}</div>
               <div class="row">
                 <button class="btn-secondary" type="button" onclick="quickStatus('${d.id}','موجود')">موجود</button>
@@ -1623,6 +1624,18 @@
             </div>
           </div>`;
       }).join('') || '<div class="muted">لا يوجد أطباء.</div>';
+      if (!doctorsList.dataset.toggleBound) {
+        doctorsList.dataset.toggleBound = '1';
+        doctorsList.addEventListener('click', (ev) => {
+          const btn = ev.target.closest('.doc-toggle');
+          if (!btn) return;
+          const card = btn.closest('.doc-item');
+          const body = card ? card.querySelector('.doc-body') : null;
+          if (!body || !body.id || !body.id.startsWith('doc-body-')) return;
+          const docId = body.id.replace('doc-body-', '');
+          window.toggleDocBody(docId);
+        });
+      }
     }
 
     async function insertStatus(id, text) {
