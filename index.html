@@ -2,54 +2,48 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0f6b53" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="MedTrack" />
   <title>MedTrack</title>
   <style>
     :root {
       --bg: #f3f6f5; --card: #ffffff; --ink: #102a23; --muted: #5a7069;
       --brand: #0f6b53; --brand-2: #158c6d; --brand-soft: #e6f3ef; --line: #e2ebe8;
       --warn: #b45309; --warn-soft: #fef3c7; --ok: #0f766e; --ok-soft: #d1fae5;
-      --err: #b91c1c; --err-soft: #fee2e2; --shadow: 0 10px 28px rgba(16, 42, 35, 0.06);
-      --radius: 18px;
+      --err: #b91c1c; --err-soft: #fee2e2; --radius: 18px;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0; font-family: system-ui, -apple-system, sans-serif;
-      background: radial-gradient(circle at top right, #e9f3f0 0%, var(--bg) 52%);
-      color: var(--ink); min-height: 100vh; padding-bottom: 86px;
+      background: var(--bg); color: var(--ink); min-height: 100vh; padding-bottom: 84px;
     }
     header {
       position: sticky; top: 0; z-index: 30;
-      background: rgba(15, 107, 83, 0.96); backdrop-filter: blur(10px);
-      color: #fff; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--brand); color: #fff; padding: 12px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
     .brand-wrap { display: flex; align-items: center; gap: 10px; }
     .brand-logo {
       width: 34px; height: 34px; border-radius: 11px;
-      background: rgba(255, 255, 255, 0.18); display: grid; place-items: center; font-weight: 800;
+      background: rgba(255, 255, 255, 0.2); display: grid; place-items: center; font-weight: 800;
     }
     .container { max-width: 980px; margin: 16px auto 0; padding: 0 14px; display: grid; gap: 14px; }
-    .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
     label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
     input, select, textarea {
       width: 100%; padding: 11px 13px; border: 1px solid var(--line); border-radius: 12px;
       font-size: 14px; margin-bottom: 10px; background: #fbfdfc; color: var(--ink); font-family: inherit;
     }
     textarea { min-height: 86px; resize: vertical; }
-    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--brand); background: #fff; }
     button, a.btn-link {
       border: 0; border-radius: 12px; padding: 10px 13px; font-weight: 700; cursor: pointer;
       font-size: 13px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     }
-    .btn-primary { background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #fff; }
+    .btn-primary { background: var(--brand); color: #fff; }
     .btn-secondary { background: var(--brand-soft); color: var(--ink); }
     .btn-danger { background: var(--err-soft); color: var(--err); }
     .btn-light { background: #fff; color: var(--brand); padding: 8px 12px; }
-    .btn-ghost { background: rgba(255, 255, 255, 0.16); color: #fff; padding: 8px 12px; border: 1px solid rgba(255, 255, 255, 0.24); }
+    .btn-ghost { background: rgba(255, 255, 255, 0.18); color: #fff; padding: 8px 12px; }
     .w-full { width: 100%; }
     .tabs { display: flex; gap: 6px; margin-bottom: 14px; background: #eef4f2; padding: 4px; border-radius: 14px; }
     .tab { flex: 1; background: transparent; color: var(--muted); border-radius: 11px; }
@@ -72,8 +66,7 @@
     #map { height: 280px; border-radius: 15px; border: 1px solid var(--line); overflow: hidden; }
     .bottom-nav {
       position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
-      background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(12px);
-      border-top: 1px solid var(--line); padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+      background: #fff; border-top: 1px solid var(--line); padding: 8px 10px;
       display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;
     }
     .nav-btn { background: transparent; color: var(--muted); padding: 8px 4px; border-radius: 12px; font-size: 12px; }
@@ -114,7 +107,6 @@
     </section>
 
     <section id="appSection" class="hidden">
-      <!-- تبويب اليوم -->
       <div id="viewToday" class="view">
         <div class="card">
           <div class="row">
@@ -135,7 +127,6 @@
           </div>
           <div id="reminderText" class="muted" style="margin-top: 12px;"></div>
         </div>
-
         <div class="card">
           <div class="row">
             <strong style="font-size: 16px;">المتبقون اليوم</strong>
@@ -145,7 +136,6 @@
         </div>
       </div>
 
-      <!-- تبويب الأطباء -->
       <div id="viewDoctors" class="view hidden">
         <div class="card">
           <div class="row">
@@ -167,7 +157,6 @@
         </div>
       </div>
 
-      <!-- تبويب إضافة طبيب -->
       <div id="viewAdd" class="view hidden">
         <div class="card">
           <div class="row">
@@ -191,7 +180,6 @@
         </div>
       </div>
 
-      <!-- تبويب السجل والتشخيص -->
       <div id="viewLogs" class="view hidden">
         <div class="card">
           <strong style="font-size: 16px;">آخر الزيارات المسجلة</strong>
@@ -206,7 +194,6 @@
         </div>
       </div>
 
-      <!-- تبويب التواصل مع المصمم -->
       <div id="viewDesigner" class="view hidden">
         <div class="card">
           <strong style="font-size: 16px;">تواصل مع المصمم — محمد بلال</strong>
@@ -245,42 +232,15 @@
     const SUPABASE_URL = 'https://hcwosdwznzchcnrhehtm.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_CrJ0SpJty_aeQMrnsWqA_w_3YwSG6va';
     const DESIGNER_EMAIL = 'mohmedbelal12345@gmail.com';
-    const DESIGNER_WHATSAPP = '201000000000'; // ضع رقمك الدولي هنا بدون +
+    const DESIGNER_WHATSAPP = '201000000000';
     const ADMIN_EMAIL = 'mohmedbelal12345@gmail.com';
     const SESSION_KEY = 'medtrack_session_v1';
 
-    (function injectInstallMeta() {
-      try {
-        const svg = encodeURIComponent(
-          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="44" fill="#0f6b53"/><text x="96" y="124" text-anchor="middle" font-family="system-ui,sans-serif" font-size="94" font-weight="800" fill="#fff">M</text></svg>`
-        );
-        const iconHref = `data:image/svg+xml,${svg}`;
-        const apple = document.createElement('link');
-        apple.rel = 'apple-touch-icon';
-        apple.href = iconHref;
-        document.head.appendChild(apple);
-
-        const manifest = {
-          name: 'MedTrack',
-          short_name: 'MedTrack',
-          start_url: './',
-          scope: './',
-          display: 'standalone',
-          background_color: '#f3f6f5',
-          theme_color: '#0f6b53',
-          dir: 'rtl',
-          lang: 'ar',
-          icons: [{ src: iconHref, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' }]
-        };
-        const mLink = document.createElement('link');
-        mLink.rel = 'manifest';
-        mLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
-        document.head.appendChild(mLink);
-      } catch (_) {}
-    })();
-
     const alertBox = document.getElementById('alertBox');
     const stepLogBox = document.getElementById('stepLogBox');
+    const authSection = document.getElementById('authSection');
+    const appSection = document.getElementById('appSection');
+    const bottomNav = document.getElementById('bottomNav');
     const stepLines = ['STEP 0: الصفحة اتحملت'];
     let alertTimer = null;
 
@@ -292,9 +252,7 @@
       alertBox.textContent = msg;
       alertBox.className = 'alert ' + type;
       clearTimeout(alertTimer);
-      if (type === 'ok') {
-        alertTimer = setTimeout(() => { alertBox.className = 'alert'; alertBox.textContent = ''; }, 3800);
-      }
+      if (type === 'ok') alertTimer = setTimeout(() => { alertBox.className = 'alert'; alertBox.textContent = ''; }, 3800);
     }
 
     window.onerror = (m, s, l) => logStep(`ERR@${l}: ${m}`, 'err', true);
@@ -302,96 +260,63 @@
 
     let deferredPrompt = null;
     const installBtn = document.getElementById('installBtn');
-    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-    if (isStandalone) installBtn.classList.add('hidden');
-
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredPrompt = e;
-      installBtn.classList.remove('hidden');
-      logStep('PWA: نافذة التثبيت جاهزة', 'ok', false);
-    });
-
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; installBtn.classList.remove('hidden'); });
     installBtn.onclick = async () => {
-      if (deferredPrompt) {
-        deferredPrompt.prompt();
-        const choice = await deferredPrompt.userChoice.catch(() => null);
-        deferredPrompt = null;
-        if (choice?.outcome === 'accepted') {
-          installBtn.classList.add('hidden');
-          logStep('تم تثبيت MedTrack على جهازك.', 'ok', true);
-        }
-        return;
-      }
+      if (deferredPrompt) { deferredPrompt.prompt(); await deferredPrompt.userChoice.catch(() => null); deferredPrompt = null; return; }
       const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
-      logStep(
-        isIos
-          ? 'لتثبيت التطبيق على iPhone: اضغط زر المشاركة (Share) ثم اختر "Add to Home Screen".'
-          : 'لتثبيت التطبيق: افتح قائمة المتصفح (⋮) ثم اختر "تثبيت التطبيق" أو "إضافة إلى الشاشة الرئيسية".',
-        'info',
-        true
-      );
+      logStep(isIos ? 'على iPhone: اضغط Share ثم Add to Home Screen.' : 'من قائمة المتصفح (⋮) اختر "إضافة إلى الشاشة الرئيسية".', 'info', true);
     };
-
-    window.addEventListener('appinstalled', () => {
-      installBtn.classList.add('hidden');
-      logStep('تم تثبيت MedTrack بنجاح.', 'ok', true);
-    });
 
     let sess = null;
     try { sess = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null'); } catch (_) {}
-
-    function saveSession(s) {
-      sess = s;
-      try {
-        if (s) sessionStorage.setItem(SESSION_KEY, JSON.stringify(s));
-        else sessionStorage.removeItem(SESSION_KEY);
-      } catch (_) {}
-    }
-
-    async function refreshTokenIfNeeded() {
-      if (!sess?.refresh_token || !sess?.expires_at) return;
-      const nowSec = Math.floor(Date.now() / 1000);
-      if (sess.expires_at - nowSec > 90) return;
-      try {
-        const r = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', {
-          method: 'POST',
-          headers: { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + SUPABASE_KEY },
-          body: JSON.stringify({ refresh_token: sess.refresh_token })
-        });
-        if (r.ok) {
-          const fresh = await r.json();
-          saveSession({ ...sess, ...fresh });
-          logStep('AUTH: تم تجديد الجلسة تلقائياً', 'ok', false);
-        }
-      } catch (_) {}
-    }
+    function saveSession(s) { sess = s; try { if (s) sessionStorage.setItem(SESSION_KEY, JSON.stringify(s)); else sessionStorage.removeItem(SESSION_KEY); } catch (_) {} }
 
     async function api(path, opt = {}) {
-      if (!path.startsWith('/auth/v1/token')) await refreshTokenIfNeeded();
-      const headers = {
-        'apikey': SUPABASE_KEY,
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + (sess?.access_token || SUPABASE_KEY),
-        ...(opt.headers || {})
-      };
+      const headers = { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (sess?.access_token || SUPABASE_KEY), ...(opt.headers || {}) };
       const r = await fetch(SUPABASE_URL + path, { ...opt, headers });
       const text = await r.text();
-      let data = null;
-      try { data = text ? JSON.parse(text) : null; } catch (_) { data = text; }
-      if (!r.ok) {
-        const msg = (data && (data.msg || data.message || data.error_description || data.error)) || ('HTTP ' + r.status);
-        throw new Error(`${path} -> ${msg}`);
-      }
+      let data = null; try { data = text ? JSON.parse(text) : null; } catch (_) { data = text; }
+      if (!r.ok) throw new Error(`${path} -> ${(data && (data.msg || data.message || data.error)) || ('HTTP ' + r.status)}`);
       return data;
     }
 
     function loadLeaflet() {
       return new Promise((resolve, reject) => {
         if (window.L) return resolve(window.L);
-        if (!document.getElementById('leafletCss')) {
-          const css = document.createElement('link');
-          css.id = 'leafletCss';
-          css.rel = 'stylesheet';
-          css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-          document.head.appendChild(css
+        const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'; document.head.appendChild(css);
+        const js = document.createElement('script'); js.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+        js.onload = () => resolve(window.L); js.onerror = () => reject(new Error('تعذر تحميل الخريطة.')); document.head.appendChild(js);
+      });
+    }
+
+    const tabLogin = document.getElementById('tabLogin'), tabSignup = document.getElementById('tabSignup'), nameWrap = document.getElementById('nameWrap');
+    const authName = document.getElementById('authName'), authEmail = document.getElementById('authEmail'), authPassword = document.getElementById('authPassword'), authSubmitBtn = document.getElementById('authSubmitBtn');
+    const headerName = document.getElementById('headerName'), logoutBtn = document.getElementById('logoutBtn'), adminRepFilter = document.getElementById('adminRepFilter');
+    const statVisited = document.getElementById('statVisited'), statDue = document.getElementById('statDue'), statRem = document.getElementById('statRem'), statAvg = document.getElementById('statAvg');
+    const reminderText = document.getElementById('reminderText'), remainingList = document.getElementById('remainingList'), visitsList = document.getElementById('visitsList');
+    const toggleMapBtn = document.getElementById('toggleMapBtn'), onlyRemBtn = document.getElementById('onlyRemBtn'), mapWrap = document.getElementById('mapWrap');
+    const sortGeo = document.getElementById('sortGeo'), sortEng = document.getElementById('sortEng'), myLoc = document.getElementById('myLoc');
+    const filterArea = document.getElementById('filterArea'), filterTime = document.getElementById('filterTime'), doctorsList = document.getElementById('doctorsList');
+    const docFormTitle = document.getElementById('docFormTitle'), cancelEditBtn = document.getElementById('cancelEditBtn');
+    const docName = document.getElementById('docName'), docSpec = document.getElementById('docSpec'), docArea = document.getElementById('docArea'), docPhone = document.getElementById('docPhone');
+    const docStart = document.getElementById('docStart'), docEnd = document.getElementById('docEnd'), docLat = document.getElementById('docLat'), docLng = document.getElementById('docLng');
+    const pickGps = document.getElementById('pickGps'), addDocBtn = document.getElementById('addDocBtn');
+
+    let authMode = 'login', currentUser = null, isAdmin = false, sortMode = 'geo', userCoords = null, onlyRemaining = false;
+    let doctors = [], todayStatuses = {}, visits = [], remainingIds = new Set(), map = null, markersLayer = null, mapVisible = false, editingDoctorId = null, pendingDeleteId = null;
+
+    function switchView(viewId) {
+      document.querySelectorAll('.view').forEach(v => v.classList.toggle('hidden', v.id !== viewId));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.view === viewId));
+      if (viewId === 'viewDoctors' && mapVisible && map) setTimeout(() => map.invalidateSize(), 150);
+    }
+    document.querySelectorAll('.nav-btn').forEach(btn => { btn.onclick = () => switchView(btn.dataset.view); });
+    document.getElementById('goDoctorsBtn').onclick = () => switchView('viewDoctors');
+
+    tabLogin.onclick = () => { authMode = 'login'; tabLogin.classList.add('active'); tabSignup.classList.remove('active'); nameWrap.classList.add('hidden'); authSubmitBtn.textContent = 'دخول'; };
+    tabSignup.onclick = () => { authMode = 'signup'; tabSignup.classList.add('active'); tabLogin.classList.remove('active'); nameWrap.classList.remove('hidden'); authSubmitBtn.textContent = 'إنشاء حساب'; };
+
+    authSubmitBtn.onclick = async () => {
+      logStep('STEP 1: ضغطت دخول', 'info', false);
+      const email = authEmail.value.trim(), password = authPassword.value, fullName = authName.value.trim();
+      if (!email || !password) return logStep('أدخل البريد وكلمة المرور.', 'err', 
