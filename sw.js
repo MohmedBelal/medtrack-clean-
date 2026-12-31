@@ -1,4 +1,4 @@
-const CACHE_NAME = 'medtrack-v14';
+const CACHE_NAME = 'medtrack-v15';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -8,7 +8,7 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(caches.keys().then((keys) =>
-    Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))));
+    Promise.all(keys.filter((k) => k.startsWith('medtrack-') && k !== CACHE_NAME).map((k) => caches.delete(k)))));
   self.clients.claim();
 });
 
