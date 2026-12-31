@@ -156,7 +156,6 @@
     .alert.info { background: var(--warn-soft); color: var(--warn); display: block; }
     .hidden { display: none !important; }
 
-    /* شريط تقدم الزيارات اليومية */
     .progress-track {
       width: 100%;
       height: 8px;
@@ -188,7 +187,6 @@
       animation: fadeSlideIn .24s ease;
     }
 
-    /* حلقة ستوري 12 ساعة ديناميكية حوالين أيقونة الطبيب */
     .doc-head-left { display: flex; align-items: center; gap: 10px; text-align: right; }
     .doc-avatar {
       width: 46px;
@@ -235,7 +233,6 @@
     }
     .story-pill.warn { background: var(--warn-soft); color: var(--warn); }
 
-    /* تنبيه التكرار مع اهتزاز وظيفي */
     .dup-warn {
       background: var(--warn-soft);
       border: 1px solid #f59e0b;
@@ -1916,5 +1913,77 @@
 
     bootSession();
   </script>
+<script>
+/* إضافة: «أضافه فلان» + «المعلومة لسه صح؟» */
+(() => {
+  let checks = [], profileSaved = false;
+  const baseRender = renderDoctors, baseLoad = loadDoctors;
+
+  // اسم المندوب لازم يكون محفوظ عشان يظهر على الدكاترة والحالات
+  async function saveMyProfile() {
+    if (profileSaved || !currentUser || !navigator.onLine) return;
+    const body = { id: currentUser.id, email: currentUser.email, last_seen_at: new Date().toISOString() };
+    const name = currentUser.user_metadata?.full_name;
+    if (name) body.full_name = name;
+    try {
+      await api('/rest/v1/user_profiles?on_conflict=id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(body) });
+      profileSaved = true;
+    } catch (_) {}
+  }
+
+  async function loadChecks() {
+    const since = new Date(Date.now() - 90 * 86400000).toISOString();
+    try { checks = await api('/rest/v1/doctor_confirmations?select=*&order=checked_at.desc&checked_at=gte.' + encodeURIComponent(since)) || []; } catch (_) {}
+  }
+
+  async function sendCheck(id, ok, btn) {
+    if (!navigator.onLine) return logStep('التأكيد محتاج إنترنت.', 'info', true, 'CHK');
+    btn.disabled = true;
+    try {
+      await api('/rest/v1/doctor_confirmations?on_conflict=doctor_id,user_id', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify({ doctor_id: String(id), user_id: currentUser.id, is_correct: ok, checked_at: new Date().toISOString() })
+      });
+      await loadChecks();
+      renderDoctors();
+      logStep(ok ? 'شكرًا، أكدت إن المعلومة صح.' : 'سجلنا إنها اتغيرت. اضغط «تعديل» وابعت الصح.', 'ok', true, 'CHK');
+    } catch (_) { btn.disabled = false; }
+  }
+
+  function decorate() {
+    doctors.forEach((d) => {
+      const body = document.getElementById('doc-body-' + d.id);
+      if (!body) return;
+      if (d.author_name) {
+        const info = body.parentElement.querySelector('.doc-head-left .muted');
+        info?.insertAdjacentHTML('afterend', `<div class="muted">أضافه: ${esc(d.author_name)}</div>`);
+      }
+      const rows = checks.filter((c) => c.doctor_id === String(d.id));
+      const yes = rows.filter((c) => c.is_correct).length, no = rows.length - yes;
+      const mine = rows.find((c) => c.user_id === currentUser?.id);
+      const box = document.createElement('div');
+      box.className = 'timeline';
+      box.innerHTML = `<strong style="font-size:13px;">المعلومة لسه صح؟</strong>
+        <div class="row" style="justify-content:flex-start;">
+          <button type="button" class="${mine?.is_correct === true ? 'btn-primary' : 'btn-secondary'}">صح</button>
+          <button type="button" class="${mine?.is_correct === false ? 'btn-danger' : 'btn-secondary'}">اتغيرت</button>
+        </div>
+        <div class="muted">${rows.length ? `صح: ${yes}، اتغيرت: ${no} (آخر رأي ${localDay(rows[0].checked_at)})` : 'لسه محدش أكدها.'}</div>`;
+      const [okBtn, noBtn] = box.querySelectorAll('button');
+      okBtn.onclick = () => sendCheck(d.id, true, okBtn);
+      noBtn.onclick = () => sendCheck(d.id, false, noBtn);
+      body.prepend(box);
+    });
+  }
+
+  renderDoctors = function () { baseRender(); decorate(); };
+  loadDoctors = async function () {
+    await saveMyProfile();
+    await loadChecks();
+    await baseLoad();
+  };
+})();
+</script>
 </body>
 </html>
