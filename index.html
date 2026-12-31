@@ -380,7 +380,7 @@
     .nav-btn[data-view=viewDoctors]::before { content: "🩺"; }
     .nav-btn[data-view=viewAdd]::before { content: "➕"; }
     .nav-btn[data-view=viewLogs]::before { content: "📋"; }
-    .nav-btn[data-view=viewRequests]::before { content: "✅"; }
+    .nav-btn[data-view=viewDesigner]::before { content: "💬"; }
     summary { cursor: pointer; font-weight: 700; padding: 10px 0; }
 
     .view { animation: fadeSlideIn .22s ease; }
@@ -453,7 +453,7 @@
       <strong style="font-size:18px;">MedTrack</strong>
     </div>
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-      <button id="designerBtn" class="btn-ghost" type="button">المصمم</button>
+      <button id="reqBtn" class="btn-ghost hidden" type="button">الطلبات</button>
       <button id="installBtn" class="btn-ghost" type="button">تثبيت التطبيق</button>
       <span id="headerName" style="font-size:13px;font-weight:600;" class="hidden"></span>
       <button id="logoutBtn" class="btn-light hidden" type="button">خروج</button>
@@ -536,8 +536,8 @@
           <div class="stats">
             <div class="stat"><span class="muted">إجمالي المسجلين</span><strong id="admTotal">-</strong></div>
             <div class="stat"><span class="muted">جدد (7 أيام)</span><strong id="admNew7d">-</strong></div>
-            <div class="stat"><span class="muted">نشطون (24 ساعة)</span><strong id="admActive24h">-</strong></div>
-            <div class="stat"><span class="muted">نشطون (7 أيام)</span><strong id="admActive7d">-</strong></div>
+            <div class="stat"><span class="muted">نشط خلال 24 ساعة</span><strong id="admActive24h">-</strong></div>
+            <div class="stat"><span class="muted">نشط الآن</span><strong id="admNow">-</strong></div>
           </div>
         </div>
 
@@ -680,7 +680,7 @@
     <button class="nav-btn" data-view="viewDoctors" type="button">الأطباء</button>
     <button class="nav-btn" data-view="viewAdd" type="button">إضافة</button>
     <button id="navLogsBtn" class="nav-btn hidden" data-view="viewLogs" type="button">السجل</button>
-    <button class="nav-btn" data-view="viewRequests" type="button">الطلبات</button>
+    <button class="nav-btn" data-view="viewDesigner" type="button">تواصل معنا</button>
   </nav>
 
   <script>
@@ -902,9 +902,9 @@
         const slotsHtml = slots.map((s, idx) => `
           <div class="slot-item">
             <span class="muted" style="font-size:12px;">من</span>
-            <input type="time" value="${s.start || ''}" onchange="updateSlot('${d.key}',${idx},'start',this.value)" />
+            ${timeBox(d.key,idx,'start',s.start)}
             <span class="muted" style="font-size:12px;">إلى</span>
-            <input type="time" value="${s.end || ''}" onchange="updateSlot('${d.key}',${idx},'end',this.value)" />
+            ${timeBox(d.key,idx,'end',s.end)}
             <button class="btn-danger" type="button" style="padding:7px 10px;" onclick="removeSlot('${d.key}',${idx})">✕</button>
           </div>
         `).join('');
@@ -1102,7 +1102,7 @@
 
     document.getElementById('rescueLoginBtn').onclick = () => {
       logStep('الضغط على إظهار الدخول ومسح الجلسة', 'info', false, 'RESCUE');
-      try { sessionStorage.removeItem(SESSION_KEY); } catch (_) {}
+      try { localStorage.removeItem(SESSION_KEY); } catch (_) {}
       bootLoader.classList.add('hidden');
       authSection.classList.remove('hidden');
       appSection.classList.add('hidden');
@@ -1112,7 +1112,7 @@
 
     document.getElementById('rescueResetBtn').onclick = async () => {
       logStep('بدء إعادة ضبط SW والكاش', 'info', true, 'RESET');
-      try { sessionStorage.removeItem(SESSION_KEY); } catch (_) {}
+      try { localStorage.removeItem(SESSION_KEY); } catch (_) {}
       try {
         if ('serviceWorker' in navigator) {
           const regs = await navigator.serviceWorker.getRegistrations();
@@ -1165,17 +1165,17 @@
     window.addEventListener('appinstalled', () => { installBtn.classList.add('hidden'); logStep('تم تثبيت التطبيق', 'ok', false, 'INSTALLED'); });
 
     let sess = null;
-    try { sess = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null'); } catch (_) {}
+    try { sess = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (_) {}
     function saveSession(s) {
       sess = s;
-      try { s ? sessionStorage.setItem(SESSION_KEY, JSON.stringify(s)) : sessionStorage.removeItem(SESSION_KEY); } catch (_) {}
+      try { s ? localStorage.setItem(SESSION_KEY, JSON.stringify(s)) : localStorage.removeItem(SESSION_KEY); } catch (_) {}
     }
 
     const BOSS = 'mohmedbelal12345@gmail.com';
     const isBoss = () => (currentUser?.email || '').toLowerCase() === BOSS;
     function esc(v) { return String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'); }
     function localDay(t) { return t === '' ? '' : new Date(t || Date.now()).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }); }
-    const FIELDS = { name:'الاسم', specialty:'التخصص', area:'المنطقة', clinic_address:'العنوان', phone:'التليفون', lat:'خط العرض', lng:'خط الطول', work_schedule:'المواعيد', work_start:'بداية العمل', work_end:'نهاية العمل' };
+    const FIELDS = { name:'الاسم', gov:'المحافظة', specialty:'التخصص', area:'المنطقة', clinic_address:'العنوان', phone:'التليفون', lat:'خط العرض', lng:'خط الطول', work_schedule:'المواعيد', work_start:'بداية العمل', work_end:'نهاية العمل' };
     async function loadRequests() {
       const box = document.getElementById('reqList'); box.textContent = 'جاري التحميل...';
       try {
@@ -1206,11 +1206,13 @@
     addEventListener('load', async () => {
       document.getElementById('forgotBtn').onclick = async () => {
         const email = document.getElementById('authEmail').value.trim();
-        if (!email) return alert('اكتب الإيميل الأول.');
+        if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email)) return alert('اكتب إيميل صحيح الأول.');
+        if (/@(gmial|gmai|gamil|gmail\.co$|hotmial|yaho\.)/i.test(email)) return alert('راجع الإيميل، فيه غلطة كتابة.');
+        const fb = document.getElementById('forgotBtn'); fb.disabled = true; setTimeout(() => fb.disabled = false, 60000);
         try { await api('/auth/v1/recover?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { method: 'POST', body: JSON.stringify({ email }) }); alert('لو الإيميل مسجل هيوصلك رابط.'); } catch (e) {}
       };
       if (recovery.get('type') === 'recovery') {
-        const password = prompt('اكتب كلمة المرور الجديدة (6 حروف على الأقل)');
+        const password = await askPassword();
         if (password) try { await api('/auth/v1/user', { method: 'PUT', headers: { Authorization: 'Bearer ' + recovery.get('access_token') }, body: JSON.stringify({ password }) }); alert('تم تغيير كلمة المرور.'); } catch (e) {}
       }
     });
@@ -1327,7 +1329,7 @@
         animateCounter(admTotal, rows.length);
         animateCounter(admNew7d, rows.filter(r => r.created_at && now - new Date(r.created_at).getTime() <= 7 * day).length);
         animateCounter(admActive24h, rows.filter(r => r.last_seen_at && now - new Date(r.last_seen_at).getTime() <= day).length);
-        animateCounter(admActive7d, rows.filter(r => r.last_seen_at && now - new Date(r.last_seen_at).getTime() <= 7 * day).length);
+        animateCounter(admNow, rows.filter(r => r.last_seen_at && now - new Date(r.last_seen_at).getTime() <= 300000).length);
         logStep(`إحصائيات الأدمن OK (${rows.length})`, 'ok', false, 'ADM_STATS');
       } catch (e) {
         logStep('ADMIN STATS ERR: ' + e.message, 'err', false, 'ADM_STATS');
@@ -1366,7 +1368,7 @@
       if (id === 'viewDoctors' && mapVisible && map) setTimeout(() => map.invalidateSize(), 150);
     }
     document.querySelectorAll('.nav-btn').forEach(b => { b.onclick = () => { switchView(b.dataset.view); if (b.dataset.view === 'viewRequests') loadRequests(); }; });
-    document.getElementById('designerBtn').onclick = () => switchView('viewDesigner');
+    document.getElementById('reqBtn').onclick = () => { switchView('viewRequests'); loadRequests(); };
     document.getElementById('goDoctorsBtn').onclick = () => switchView('viewDoctors');
 
     const tabLogin = document.getElementById('tabLogin'), tabSignup = document.getElementById('tabSignup'), nameWrap = document.getElementById('nameWrap'), authSubmitBtn = document.getElementById('authSubmitBtn');
@@ -1539,6 +1541,10 @@
       const name = document.getElementById('docName').value.trim(); if (!name) return logStep('اكتب اسم الطبيب.', 'err', true, 'DOC');
       const lat = parseFloat(document.getElementById('docLat').value), lng = parseFloat(document.getElementById('docLng').value);
 
+      const miss = [docSpec, docGov, docAddr].filter((e) => !e.value.trim() || e.value === '+');
+      miss.forEach((e) => e.style.borderColor = 'var(--err)');
+      const slots = Object.values(formSchedule).flat();
+      if (miss.length || !slots.length || slots.some((x) => !x.start || !x.end)) return logStep('أكمل التخصص والمحافظة والعنوان بالتفصيل والمواعيد (من وإلى).', 'err', true, 'DOC');
       const cleanSchedule = {};
       let firstSlot = null;
       DAYS.forEach((x) => {
@@ -1553,6 +1559,8 @@
         name,
         specialty: docSpec.value.trim(),
         area: docArea.value.trim(),
+        gov: docGov.value,
+        clinic_address: docAddr.value.trim(),
         phone: docPhone.value.trim() || null,
         work_start: firstSlot?.start || null,
         work_end: firstSlot?.end || null,
@@ -1985,5 +1993,66 @@
   };
 })();
 </script>
-</body>
-</html>
+<script>
+(() => {
+const GOVS='القاهرة,الجيزة,الإسكندرية,الدقهلية,البحر الأحمر,البحيرة,الفيوم,الغربية,الإسماعيلية,المنوفية,المنيا,القليوبية,الوادي الجديد,السويس,أسوان,أسيوط,بني سويف,بورسعيد,دمياط,الشرقية,جنوب سيناء,كفر الشيخ,مطروح,الأقصر,قنا,شمال سيناء,سوهاج'.split(',');
+let SPECS='باطنة,قلب,باطنة وقلب,صدر,باطنة وصدر,جهاز هضمي وكبد,باطنة وجهاز هضمي,كلى,غدد صماء وسكر,باطنة وسكر,روماتيزم,أمراض دم,أورام,مخ وأعصاب,نفسية,مخ وأعصاب ونفسية,أطفال,حديثي الولادة,نساء وتوليد,ذكورة,جلدية,جلدية وتناسلية,جلدية وتجميل,رمد,أنف وأذن وحنجرة,أسنان,عظام,علاج طبيعي وتأهيل,جراحة عامة,جراحة عظام,جراحة مخ وأعصاب,جراحة قلب وصدر,جراحة أوعية دموية,جراحة تجميل,جراحة أطفال,مسالك بولية,مسالك وذكورة,تخدير وعلاج ألم,أشعة,تحاليل,طب أسرة,تغذية علاجية,طب مسنين'.split(',');
+let showAll=false;
+const $=(i)=>document.getElementById(i), me=()=>currentUser?.user_metadata||{};
+const opts=(a,first)=>`<option value="">${first}</option>`+a.map(x=>`<option>${esc(x)}</option>`).join('');
+async function saveMe(data){
+  try{const u=await api('/auth/v1/user',{method:'PUT',body:JSON.stringify({data})});currentUser=u;saveSession({...sess,user:u});header();renderDoctors();renderOverdueDoctors();}
+  catch(_){logStep('تعذر الحفظ.','err');}
+}
+const t12=(v)=>{if(!v)return'';const[h,m]=v.split(':');return`${h%12||12}:${m} ${h<12?'ص':'م'}`;};
+window.timeBox=(k,i,f,v)=>{const[h,m]=(v||'').split(':');const txt=v?`${h%12||12}:${m}`:'';
+  return`<input inputmode="numeric" placeholder="9:30" value="${txt}" style="width:70px;margin:0" onchange="setT('${k}',${i},'${f}',this.value,this.nextElementSibling.value)"><select style="width:64px;margin:0" onchange="setT('${k}',${i},'${f}',this.previousElementSibling.value,this.value)"><option ${h<12?'selected':''}>ص</option><option ${h>=12?'selected':''}>م</option></select>`;};
+window.setT=(k,i,f,txt,ap)=>{const x=txt.replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).match(/^(\d{1,2})(?::(\d\d))?$/);
+  let v='';if(x&&+x[1]>=1&&+x[1]<=12&&+(x[2]||0)<60)v=String(+x[1]%12+(ap==='م'?12:0)).padStart(2,'0')+':'+(x[2]||'00');
+  else if(txt)logStep('اكتب الوقت كده: 9 أو 9:30','err');updateSlot(k,i,f,v);};
+
+$('docSpec').outerHTML='<select id="docSpec" style="margin:0"></select>';
+$('docArea').insertAdjacentHTML('beforebegin',`<select id="docGov" style="margin:0">${opts(GOVS,'المحافظة *')}</select>`);
+$('docArea').placeholder='المنطقة';
+$('docArea').insertAdjacentHTML('afterend','<input id="docAddr" placeholder="العنوان بالتفصيل *" style="margin:0">');
+function fillSpecs(v=$('docSpec').value){
+  $('docSpec').innerHTML=opts(v&&!SPECS.includes(v)?[...SPECS,v]:SPECS,'التخصص *')+'<option value="+">➕ إضافة قسم جديد</option>';$('docSpec').value=v;}
+fillSpecs();
+$('docSpec').onchange=async()=>{if($('docSpec').value!=='+')return;$('docSpec').value='';
+  const name=(window.prompt('اسم القسم الجديد')||'').trim();if(!name)return;
+  try{await api('/rest/v1/specialty_requests',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({name,requested_email:currentUser.email})});logStep('القسم اتبعت للمدير للموافقة.','ok');}catch(_){}};
+const baseEdit=startEditDoctor,baseReset=resetDocForm;
+window.startEditDoctor=(id)=>{baseEdit(id);const d=doctors.find(x=>x.id===id);if(!d)return;fillSpecs(d.specialty||'');$('docGov').value=d.gov||'';$('docAddr').value=d.clinic_address||'';};
+resetDocForm=()=>{baseReset();$('docGov').value='';$('docAddr').value='';};
+$('cancelEditBtn').onclick=resetDocForm;
+
+// الهيدر والإعدادات
+const hn=$('headerName'),who=document.createElement('div');who.style.cssText='cursor:pointer;line-height:1.3';
+document.querySelector('.brand-wrap strong').replaceWith(who);who.append(hn);who.insertAdjacentHTML('beforeend','<div id="headerSpec" style="font-size:11px"></div>');
+appSection.insertAdjacentHTML('beforeend','<div id="viewSet" class="view hidden"><div class="card"><strong>إعدادات الحساب</strong><div id="setBox"></div></div></div>');
+$('viewSet').firstChild.append($('installBtn'),$('logoutBtn'));
+$('installBtn').className='btn-secondary';$('logoutBtn').className='btn-danger hidden';
+if(currentUser)$('logoutBtn').classList.remove('hidden');
+function header(){$('headerSpec').textContent=(me().specs||[]).join('، ');$('reqBtn').classList.toggle('hidden',!isBoss());}
+function settings(){
+  const specs=me().specs||[],addrs=me().addrs||[],list=me().list||[];
+  const rows=(a,key)=>a.map((x,i)=>`<div class="dup-row"><span>${esc(x.text)}</span><button class="btn-danger" data-k="${key}" data-i="${i}">حذف</button></div>`).join('');
+  $('setBox').innerHTML=`<label>تخصصاتي (اختياري)</label>${rows(specs.map(text=>({text})),'specs')}<select id="addSpec">${opts(SPECS,'أضف تخصص')}</select>
+  <label>عناويني</label>${rows(addrs.map(a=>({text:a.gov+' - '+a.text})),'addrs')}<select id="aGov">${opts(GOVS,'المحافظة')}</select><input id="aText" placeholder="العنوان بالتفصيل"><button id="aAdd" class="btn-secondary">إضافة عنوان</button>
+  <label>دكاترتي (ضيف من كارت الدكتور ⭐)</label>${rows(list.map(id=>({text:doctors.find(d=>String(d.id)===id)?.name||'طبيب'})),'list')}`;
+  $('addSpec').onchange=async(e)=>{if(e.target.value){await saveMe({specs:[...new Set([...specs,e.target.value])]});settings();}};
+  $('aAdd').onclick=async()=>{const gov=$('aGov').value,text=$('aText').value.trim();if(!gov||!text)return logStep('اختار المحافظة واكتب العنوان.','err');await saveMe({addrs:[...addrs,{gov,text}]});settings();};
+  $('setBox').querySelectorAll('[data-k]').forEach(b=>b.onclick=async()=>{const k=b.dataset.k;await saveMe({[k]:me()[k].filter((_,i)=>i!=b.dataset.i)});settings();});
+}
+who.onclick=()=>{if(currentUser){settings();switchView('viewSet');}};
+
+// الفلترة التلقائية وكارت الطبيب
+$('doctorsList').insertAdjacentHTML('beforebegin','<button id="allBtn" class="btn-secondary" type="button">عرض الكل</button>');
+$('allBtn').onclick=()=>{showAll=!showAll;$('allBtn').textContent=showAll?'عرض تخصصاتي ومحافظاتي':'عرض الكل';renderDoctors();};
+const baseRender=renderDoctors,baseOver=renderOverdueDoctors,baseLoad=loadDoctors,baseReport=loadReport;
+renderDoctors=()=>{
+  const all=doctors,sp=me().specs||[],gv=(me().addrs||[]).map(a=>a.gov);
+  if(!showAll)doctors=all.filter(d=>(!sp.length||sp.includes(d.specialty))&&(!gv.length||!d.gov||gv.includes(d.gov)));
+  try{baseRender();doctors.forEach(d=>{const body=$('doc-body-'+d.id);if(!body)return;
+    const sc=getDoctorSchedule(d)||{},id=String(d.id),list=me().list||[],on=list.includes(id);
+    body.insertAdjacentHTML('afterbegin',`<div clas
