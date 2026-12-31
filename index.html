@@ -367,7 +367,8 @@
       direction: ltr;
       text-align: left;
     }
-  </style>
+  .nav-btn{flex-direction:column}.nav-btn::before{display:block;font-size:18px}.nav-btn[data-view=viewToday]::before{content:"🏠"}.nav-btn[data-view=viewDoctors]::before{content:"🩺"}.nav-btn[data-view=viewAdd]::before{content:"➕"}.nav-btn[data-view=viewLogs]::before{content:"📋"}.nav-btn[data-view=viewRequests]::before{content:"✅"}summary{cursor:pointer;font-weight:700;padding:10px 0}
+</style>
 </head>
 <body>
   <header>
@@ -378,6 +379,7 @@
       <strong style="font-size:18px;">MedTrack</strong>
     </div>
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <button id="designerBtn" class="btn-ghost" type="button">المصمم</button>
       <button id="installBtn" class="btn-ghost" type="button">تثبيت التطبيق</button>
       <span id="headerName" style="font-size:13px;font-weight:600;" class="hidden"></span>
       <button id="logoutBtn" class="btn-light hidden" type="button">خروج</button>
@@ -421,6 +423,7 @@
       <label>كلمة المرور</label>
       <input id="authPassword" type="password" autocomplete="current-password" placeholder="••••••••" />
       <button id="authSubmitBtn" class="btn-primary w-full" type="button">دخول</button>
+<button id="forgotBtn" type="button" class="btn-secondary" style="margin-top:8px;width:100%">نسيت كلمة المرور؟</button>
     </section>
 
     <section id="appSection" class="hidden">
@@ -493,9 +496,10 @@
           <div id="mapWrap" class="hidden"><div id="map"></div></div>
           <div class="grid-4" style="margin-top:12px;">
             <input id="filterArea" placeholder="بحث بالاسم أو التخصص أو المنطقة" style="margin:0;" />
+<details><summary>فلترة</summary>
             <select id="filterSpec" style="margin:0;"><option value="">كل التخصصات</option></select>
             <select id="filterRegion" style="margin:0;"><option value="">كل المناطق</option></select>
-            <input id="filterTime" type="time" title="متاح عند الساعة" style="margin:0;" />
+            <input id="filterTime" type="time" title="متاح عند الساعة" style="margin:0;" /></details>
           </div>
           <div id="doctorsList"></div>
         </div>
@@ -568,7 +572,8 @@
         </div>
       </div>
 
-      <div id="viewDesigner" class="view hidden">
+      <section id="viewRequests" class="view hidden"><div id="reqList"></div></section>
+<div id="viewDesigner" class="view hidden">
         <div class="card">
           <strong style="font-size:16px;">تواصل مع المصمم — محمد بلال</strong>
           <p class="muted" style="margin:6px 0 12px;">للملاحظات، المقترحات، أو الإبلاغ عن أي مشكلة في التطبيق.</p>
@@ -599,7 +604,7 @@
     <button class="nav-btn" data-view="viewDoctors" type="button">الأطباء</button>
     <button class="nav-btn" data-view="viewAdd" type="button">إضافة</button>
     <button id="navLogsBtn" class="nav-btn hidden" data-view="viewLogs" type="button">السجل</button>
-    <button class="nav-btn" data-view="viewDesigner" type="button">المصمم</button>
+    <button class="nav-btn" data-view="viewRequests" type="button">الطلبات</button>
   </nav>
 
   <script>
@@ -717,7 +722,7 @@
         <strong>⚠️ تنبيه: يوجد طبيب مشابه أو مسجل من قبل:</strong>
         ${matches.slice(0, 3).map((m) => `
           <div class="dup-row">
-            <span><strong>${m.name}</strong> · ${m.specialty || '—'} · ${m.area || '—'}</span>
+            <span><strong>${esc(m.name)}</strong> · ${esc(m.specialty || '—')} · ${esc(m.area || '—')}</span>
             <button type="button" class="btn-secondary" style="padding:5px 9px;font-size:12px;" onclick="openExistingDoctor('${m.id}')">فتح الموجود</button>
           </div>
         `).join('')}
@@ -970,7 +975,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `medtrack-step-${new Date().toISOString().slice(0, 10)}.txt`;
+      a.download = `medtrack-step-${localDay()}.txt`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1500);
       logStep('تم تنزيل ملف سجل STEP.', 'ok', true, 'EXPORT');
@@ -1055,6 +1060,50 @@
       try { s ? sessionStorage.setItem(SESSION_KEY, JSON.stringify(s)) : sessionStorage.removeItem(SESSION_KEY); } catch (_) {}
     }
 
+    const BOSS = 'mohmedbelal12345@gmail.com';
+    const isBoss = () => (currentUser?.email || '').toLowerCase() === BOSS;
+    function esc(v) { return String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'); }
+    function localDay(t) { return t === '' ? '' : new Date(t || Date.now()).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }); }
+    const FIELDS = { name:'الاسم', specialty:'التخصص', area:'المنطقة', clinic_address:'العنوان', phone:'التليفون', lat:'خط العرض', lng:'خط الطول', work_schedule:'المواعيد', work_start:'بداية العمل', work_end:'نهاية العمل' };
+    async function loadRequests() {
+      const box = document.getElementById('reqList'); box.textContent = 'جاري التحميل...';
+      try {
+        const rows = await api('/rest/v1/doctor_change_logs?select=*&order=created_at.desc&limit=30') || [];
+        const show = v => esc(typeof v === 'object' ? JSON.stringify(v) : v ?? '—');
+        const find = id => doctors.find(d => d.id === id) || {};
+        let html = rows.filter(q => isBoss() || q.requested_by === currentUser.id).map(q => {
+          const d = find(q.doctor_id);
+          const diff = Object.keys(FIELDS).filter(k => q.changes && k in q.changes && JSON.stringify(q.changes[k]) !== JSON.stringify(d[k])).map(k => `<div>${FIELDS[k]}: ${q.status === 'pending' ? show(d[k]) + ' ← ' : ''}${show(q.changes[k])}</div>`).join('');
+          return `<div class="card"><strong>${q.action === 'delete' ? 'حذف' : 'تعديل'}: ${esc(d.name || '')}</strong><div>${esc(q.requested_email)} · ${esc(q.status)}</div>${diff}${isBoss() && q.status === 'pending' ? `<button class="btn-primary" data-id="${esc(q.id)}" data-ok="1">موافقة</button> <button class="btn-secondary" data-id="${esc(q.id)}">رفض</button>` : ''}</div>`;
+        }).join('') || '<p>مفيش طلبات.</p>';
+        if (isBoss()) html += '<h3>أطباء اتضافوا آخر 7 أيام</h3>' + (doctors.filter(d => Date.now() - new Date(d.created_at) < 6048e5).map(d => `<div>${esc(d.name)} · ${esc(d.area)}</div>`).join('') || '<p>لا يوجد</p>');
+        box.innerHTML = html;
+        box.querySelectorAll('button[data-id]').forEach(b => b.onclick = async () => {
+          const q = rows.find(x => String(x.id) === b.dataset.id); b.disabled = true;
+          try {
+            if (b.dataset.ok) {
+              const body = Object.fromEntries(Object.entries(q.changes || {}).filter(([k]) => k in FIELDS));
+              await api('/rest/v1/doctors?id=eq.' + q.doctor_id, q.action === 'delete' ? { method: 'DELETE' } : { method: 'PATCH', body: JSON.stringify(body) });
+            }
+            await api('/rest/v1/doctor_change_logs?id=eq.' + q.id, { method: 'PATCH', body: JSON.stringify({ status: b.dataset.ok ? 'approved' : 'rejected', reviewed_by: currentUser.id, reviewed_at: new Date().toISOString() }) });
+            await loadDoctors(); loadRequests();
+          } catch (e) { b.disabled = false; }
+        });
+      } catch (e) { box.textContent = 'تعذر تحميل الطلبات.'; }
+    }
+    const recovery = new URLSearchParams(location.hash.slice(1));
+    addEventListener('load', async () => {
+      document.getElementById('forgotBtn').onclick = async () => {
+        const email = document.getElementById('authEmail').value.trim();
+        if (!email) return alert('اكتب الإيميل الأول.');
+        try { await api('/auth/v1/recover?redirect_to=' + encodeURIComponent(location.origin + location.pathname), { method: 'POST', body: JSON.stringify({ email }) }); alert('لو الإيميل مسجل هيوصلك رابط.'); } catch (e) {}
+      };
+      if (recovery.get('type') === 'recovery') {
+        const password = prompt('اكتب كلمة المرور الجديدة (6 حروف على الأقل)');
+        if (password) try { await api('/auth/v1/user', { method: 'PUT', headers: { Authorization: 'Bearer ' + recovery.get('access_token') }, body: JSON.stringify({ password }) }); alert('تم تغيير كلمة المرور.'); } catch (e) {}
+      }
+    });
+
     function captureAuthHash() {
       const hash = window.location.hash || '';
       if (!hash.includes('access_token=')) return false;
@@ -1099,6 +1148,12 @@
     }
 
     async function api(path, opt = {}) {
+      const w = path.match(/^\/rest\/v1\/doctors\?id=eq\.([^&]+)/);
+      if (w && ['PATCH','DELETE'].includes(opt.method) && !isBoss()) {
+        await api('/rest/v1/doctor_change_logs', { method: 'POST', body: JSON.stringify({ doctor_id: decodeURIComponent(w[1]), action: opt.method === 'DELETE' ? 'delete' : 'update', changes: opt.body ? JSON.parse(opt.body) : {}, status: 'pending', requested_by: currentUser.id, requested_email: currentUser.email }) });
+        setTimeout(() => alert('طلبك اتبعت للمدير، والتغيير هيظهر بعد الموافقة.'), 300);
+        return [{ id: w[1] }];
+      }
       if (!path.startsWith('/auth/v1/token')) await refreshTokenIfNeeded();
       const method = opt.method || 'GET';
       const r = await fetchWithTimeout(SUPABASE_URL + path, {
@@ -1113,6 +1168,7 @@
       const txt = await r.text();
       let j = null; try { j = txt ? JSON.parse(txt) : null; } catch (_) { j = txt; }
       if (!r.ok) {
+        if (r.status < 500) setTimeout(() => alert('السيرفر رفض العملية: ' + (j?.message || r.status)), 100);
         const errMsg = `${path} -> ${(j && (j.msg || j.message || j.error)) || ('HTTP ' + r.status)}`;
         logStep(`API ${method} FAIL: ${errMsg}`, 'err', false, 'API');
         throw new Error(errMsg);
@@ -1177,8 +1233,8 @@
       const curReg = regEl.value || savedFiltersSnapshot?.reg || '';
       const specs = [...new Set(doctors.map(d => (d.specialty || '').trim()).filter(Boolean))].sort();
       const regs = [...new Set(doctors.map(d => (d.area || '').trim()).filter(Boolean))].sort();
-      specEl.innerHTML = '<option value="">كل التخصصات</option>' + specs.map(s => `<option value="${s.replace(/"/g, '&quot;')}">${s}</option>`).join('');
-      regEl.innerHTML = '<option value="">كل المناطق</option>' + regs.map(r => `<option value="${r.replace(/"/g, '&quot;')}">${r}</option>`).join('');
+      specEl.innerHTML = '<option value="">كل التخصصات</option>' + specs.map(s => `<option value="${s.replace(/"/g, '&quot;')}">${esc(s)}</option>`).join('');
+      regEl.innerHTML = '<option value="">كل المناطق</option>' + regs.map(r => `<option value="${r.replace(/"/g, '&quot;')}">${esc(r)}</option>`).join('');
       if (specs.includes(curSpec)) specEl.value = curSpec;
       if (regs.includes(curReg)) regEl.value = curReg;
       savedFiltersSnapshot = null;
@@ -1200,7 +1256,8 @@
       logStep('فتح التبويب: ' + id, 'info', false, 'NAV');
       if (id === 'viewDoctors' && mapVisible && map) setTimeout(() => map.invalidateSize(), 150);
     }
-    document.querySelectorAll('.nav-btn').forEach(b => { b.onclick = () => switchView(b.dataset.view); });
+    document.querySelectorAll('.nav-btn').forEach(b => { b.onclick = () => { switchView(b.dataset.view); if (b.dataset.view === 'viewRequests') loadRequests(); }; });
+    document.getElementById('designerBtn').onclick = () => switchView('viewDesigner');
     document.getElementById('goDoctorsBtn').onclick = () => switchView('viewDoctors');
 
     const tabLogin = document.getElementById('tabLogin'), tabSignup = document.getElementById('tabSignup'), nameWrap = document.getElementById('nameWrap'), authSubmitBtn = document.getElementById('authSubmitBtn');
@@ -1513,7 +1570,7 @@
       box.innerHTML = overdue.map((d) => {
         const last = lastVisitMap[d.id];
         const info = last ? `آخر زيارة: ${Math.floor((now - last) / 86400000)} يوم` : 'لم تُسجّل زيارة بعد';
-        return `<div class="doc-item"><div class="row"><div><strong>${d.name}</strong><div class="muted">${d.specialty || '—'} · ${d.area || '—'}</div></div><span class="badge warn">${info}</span></div></div>`;
+        return `<div class="doc-item"><div class="row"><div><strong>${esc(d.name)}</strong><div class="muted">${esc(d.specialty || '—')} · ${esc(d.area || '—')}</div></div><span class="badge warn">${info}</span></div></div>`;
       }).join('') || '<div class="muted" style="margin-top:8px;">ممتاز! كل الأطباء تمت متابعتهم خلال آخر 14 يوم.</div>';
     }
 
@@ -1521,16 +1578,16 @@
       if (!currentUser) return;
       const filter = (isAdmin && adminRepFilter.value === 'all') ? '' : `&rep_id=eq.${encodeURIComponent(currentUser.id)}`;
       try { visits = await api(`/rest/v1/doctor_visits?select=*,doctors(name)&order=visited_at.desc${filter}`) || []; } catch (_) { visits = []; }
-      const today = new Date().toISOString().slice(0, 10);
-      const visitedIds = new Set(visits.filter((v) => (v.visited_at || '').slice(0, 10) === today).map((v) => v.doctor_id));
+      const today = localDay();
+      const visitedIds = new Set(visits.filter((v) => localDay(v.visited_at) === today).map((v) => v.doctor_id));
       const due = visits.filter((v) => v.next_visit_date === today);
       const rem = due.filter((v) => !visitedIds.has(v.doctor_id));
       remainingIds = new Set(rem.map((v) => v.doctor_id));
       const avg = visits.length ? Math.round(visits.reduce((s, v) => s + (v.engagement_score || 0), 0) / visits.length) : 0;
       statVisited.textContent = visitedIds.size; statDue.textContent = due.length; statRem.textContent = rem.length; statAvg.textContent = avg + '%';
       reminderText.textContent = rem.length ? 'باقي لك اليوم: ' + rem.map((v) => v.doctors?.name || 'طبيب').join('، ') : 'لا توجد زيارات متبقية متأخرة اليوم.';
-      remainingList.innerHTML = rem.map((v) => `<div class="doc-item"><div class="row"><strong>${v.doctors?.name || 'طبيب'}</strong><span class="badge warn">موعد اليوم</span></div><div class="muted">${v.notes || 'بدون ملاحظات'}</div></div>`).join('') || '<div class="muted" style="margin-top:8px;">كل مواعيد اليوم منجزة.</div>';
-      visitsList.innerHTML = visits.slice(0, 20).map((v) => `<div class="doc-item"><div class="row"><strong>${v.doctors?.name || 'طبيب'}</strong><span class="badge">تفاعل ${v.engagement_score}%</span></div><div class="muted">${v.notes || 'بدون ملاحظات'} · ${v.next_visit_date ? 'القادم: ' + v.next_visit_date : 'بدون موعد قادم'}</div></div>`).join('') || '<div class="muted">لا توجد زيارات.</div>';
+      remainingList.innerHTML = rem.map((v) => `<div class="doc-item"><div class="row"><strong>${esc(v.doctors?.name || 'طبيب')}</strong><span class="badge warn">موعد اليوم</span></div><div class="muted">${esc(v.notes || 'بدون ملاحظات')}</div></div>`).join('') || '<div class="muted" style="margin-top:8px;">كل مواعيد اليوم منجزة.</div>';
+      visitsList.innerHTML = visits.slice(0, 20).map((v) => `<div class="doc-item"><div class="row"><strong>${esc(v.doctors?.name || 'طبيب')}</strong><span class="badge">تفاعل ${v.engagement_score}%</span></div><div class="muted">${esc(v.notes || 'بدون ملاحظات')} · ${v.next_visit_date ? 'القادم: ' + v.next_visit_date : 'بدون موعد قادم'}</div></div>`).join('') || '<div class="muted">لا توجد زيارات.</div>';
       renderOverdueDoctors();
       renderDoctors();
     }
@@ -1551,7 +1608,7 @@
           markersLayer = L.layerGroup().addTo(map);
         }
         markersLayer.clearLayers();
-        list.forEach((d) => { if (d.lat != null && d.lng != null) L.marker([d.lat, d.lng]).bindPopup(`<b>${d.name}</b>`).addTo(markersLayer); });
+        list.forEach((d) => { if (d.lat != null && d.lng != null) L.marker([d.lat, d.lng]).bindPopup(`<b>${esc(d.name)}</b>`).addTo(markersLayer); });
         if (userCoords) map.setView([userCoords.lat, userCoords.lng], 13);
         setTimeout(() => map && map.invalidateSize(), 150);
       } catch (_) {}
@@ -1573,11 +1630,11 @@
         .sort((a, b) => sortMode === 'engagement' ? b.eng - a.eng || a.dist - b.dist : a.dist - b.dist || b.eng - a.eng);
       renderMap(list);
       doctorsList.innerHTML = list.map((d) => {
-        const maps = (d.lat != null && d.lng != null) ? `<a class="btn-link btn-secondary" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${d.lat},${d.lng}">خرائط</a>` : '';
+        const maps = (d.lat != null && d.lng != null) ? `<a class="btn-link btn-secondary" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${d.lat},${d.lng}">📍 خرائط</a>` : '';
         const ph = (d.phone || '').replace(/\D/g, '');
-        const call = ph ? `<a class="btn-link btn-secondary" href="tel:${ph}">اتصال</a>` : '';
-        const wa = ph ? `<a class="btn-link btn-secondary" target="_blank" rel="noopener" href="https://wa.me/${ph}">واتساب</a>` : '';
-        const manageBtns = canManageDoctor(d) ? `<button class="btn-secondary" type="button" onclick="startEditDoctor('${d.id}')">تعديل</button><button class="btn-danger" type="button" onclick="deleteDoctor('${d.id}')">حذف</button>` : '';
+        const call = ph ? `<a class="btn-link btn-secondary" href="tel:${ph}">📞 اتصال</a>` : '';
+        const wa = ph ? `<a class="btn-link btn-secondary" target="_blank" rel="noopener" href="https://wa.me/${ph}">💬 واتساب</a>` : '';
+        const manageBtns = true ? `<button class="btn-secondary" type="button" onclick="startEditDoctor('${d.id}')">تعديل</button>` : '';
         const todayInfo = getTodayStatusBadge(d);
 
         const stList = Array.isArray(todayStatuses[d.id]) ? todayStatuses[d.id] : [];
@@ -1587,18 +1644,18 @@
         const stDisplay = st ? (st.status_text || st.status || '') : '';
         const isWarnStory = hasStory && /معتذر|متأخر|زحمة|تأجيل|إجازة|مش موجود/i.test(stDisplay);
         const avatarClass = hasStory ? (isWarnStory ? 'has-story-warn' : 'has-story') : '';
-        const storyHtml = hasStory ? `<div class="story-pill ${isWarnStory ? 'warn' : ''}">● ${stDisplay} (${ageText})</div>` : '';
+        const storyHtml = hasStory ? `<div class="story-pill ${isWarnStory ? 'warn' : ''}">● ${esc(stDisplay)} (${ageText})</div>` : '';
         const statusHistoryHtml = stList.length
           ? `<div class="timeline"><strong style="font-size:12px;">سجل حالات آخر 12 ساعة (${stList.length}):</strong>${stList.slice(0, 8).map((s) => {
               const sTxt = s.status_text || s.status || '';
               const sAge = formatStoryAge(s.created_at) || ((s.created_at || '').slice(11, 16));
-              return `<div class="timeline-row">● ${sTxt} <span class="muted">(${sAge})</span></div>`;
+              return `<div class="timeline-row">● ${esc(sTxt)}${h.author_name ? ' — ' + esc(h.author_name) : ''} <span class="muted">(${sAge})</span></div>`;
             }).join('')}</div>`
           : '';
 
         const docHistory = visits.filter((x) => x.doctor_id === d.id).slice(0, 5);
         const timelineHtml = docHistory.length
-          ? `<div class="timeline"><strong style="font-size:12px;">آخر ${docHistory.length} زيارات:</strong>${docHistory.map((h) => `<div class="timeline-row">${(h.visited_at || '').slice(0, 10)} · تفاعل ${h.engagement_score}% · ${h.notes || 'بدون ملاحظات'}</div>`).join('')}</div>`
+          ? `<div class="timeline"><strong style="font-size:12px;">آخر ${docHistory.length} زيارات:</strong>${docHistory.map((h) => `<div class="timeline-row">${localDay(h.visited_at)} · تفاعل ${h.engagement_score}% · ${esc(h.notes || 'بدون ملاحظات')}</div>`).join('')}</div>`
           : '';
         const isOpen = expandedDocs.has(String(d.id)) ? 'open' : '';
         return `
@@ -1606,11 +1663,11 @@
             <button class="doc-toggle" type="button" onclick="toggleDocBody('${d.id}')">
               <div class="doc-head-left">
                 <div class="doc-avatar ${avatarClass}" title="${hasStory ? 'حالة نشطة (تختفي بعد 12 ساعة)' : 'بدون حالة نشطة'}">
-                  <div class="doc-avatar-inner">${getDocInitials(d.name)}</div>
+                  <div class="doc-avatar-inner">${esc(getDocInitials(d.name))}</div>
                 </div>
                 <div>
-                  <strong>${d.name}</strong>
-                  <div class="muted">${d.specialty || '—'} · ${d.area || '—'}</div>
+                  <strong>${esc(d.name)}</strong>
+                  <div class="muted">${esc(d.specialty || '—')} · ${esc(d.area || '—')}</div>
                   ${storyHtml}
                   ${todayInfo.html ? `<div style="margin-top:4px;">${todayInfo.html}</div>` : ''}
                 </div>
@@ -1626,14 +1683,17 @@
                 <input id="st_${d.id}" placeholder="حالة 12 ساعة (تختفي تلقائياً)" style="margin:0;flex:1;min-width:150px;" />
                 <button class="btn-secondary" type="button" onclick="saveStatus('${d.id}')">نشر الحالة</button>
               </div>
-              <div class="row">
+              <details><summary>📝 حفظ زيارة</summary>
+<div class="row">
                 <input id="note_${d.id}" placeholder="ملخص الزيارة" style="margin:0;flex:1;min-width:140px;" />
                 <input id="next_${d.id}" type="date" style="margin:0;width:auto;" />
                 <input id="eng_${d.id}" type="number" min="0" max="100" value="${d.eng || 60}" style="margin:0;width:82px;" />
                 <button class="btn-primary" type="button" onclick="saveVisit('${d.id}')">حفظ زيارة</button>
               </div>
+</details>
               ${statusHistoryHtml}
               ${timelineHtml}
+<div style="margin-top:14px;text-align:left"><button class="btn-danger" type="button" onclick="deleteDoctor('${d.id}')">${isBoss() ? 'حذف' : 'طلب حذف'}</button></div>
             </div>
           </div>`;
       }).join('') || '<div class="muted">لا يوجد أطباء.</div>';
@@ -1645,7 +1705,7 @@
       const body = {
         doctor_id: id,
         user_id: currentUser.id,
-        day_key: nowIso.slice(0, 10),
+        day_key: localDay(nowIso),
         status: text,
         status_text: text,
         status_type: 'info'
@@ -1657,7 +1717,7 @@
         if (!navigator.onLine) throw new Error('OFFLINE');
         await api('/rest/v1/doctor_availability_logs', { method: 'POST', body: JSON.stringify(body) });
         logStep('تم نشر الحالة (تظهر لمدة 12 ساعة): ' + text, 'ok', true, 'ST');
-      } catch (e) {
+      } catch (e) { if (navigator.onLine && e.message !== 'OFFLINE' && e.name !== 'TypeError' && e.name !== 'AbortError') return logStep('السيرفر رفض الحفظ: ' + e.message, 'err', true, 'SRV');
         enqueueOffline({ path: '/rest/v1/doctor_availability_logs', method: 'POST', body });
         logStep('انقطع الاتصال: تم حفظ الحالة محلياً وستُرفع تلقائياً عند عودة الإنترنت.', 'info', true, 'ST_OFFLINE');
       }
@@ -1668,13 +1728,13 @@
       if (!currentUser) return logStep('سجّل دخول أولاً.', 'err', true, 'VS');
       const notes = document.getElementById('note_' + id).value.trim(), next_visit_date = document.getElementById('next_' + id).value || null;
       const engagement_score = Math.max(0, Math.min(100, parseInt(document.getElementById('eng_' + id).value || '50', 10)));
-      const body = { doctor_id: id, rep_id: currentUser.id, notes, next_visit_date, engagement_score };
+      const body = { doctor_id: id, rep_id: currentUser.id, visited_at: new Date().toISOString(), notes, next_visit_date, engagement_score };
       try {
         if (!navigator.onLine) throw new Error('OFFLINE');
         await api('/rest/v1/doctor_visits', { method: 'POST', body: JSON.stringify(body) });
         logStep('تم حفظ الزيارة.', 'ok', true, 'VS');
         await loadReport();
-      } catch (e) {
+      } catch (e) { if (navigator.onLine && e.message !== 'OFFLINE' && e.name !== 'TypeError' && e.name !== 'AbortError') return logStep('السيرفر رفض الحفظ: ' + e.message, 'err', true, 'SRV');
         enqueueOffline({ path: '/rest/v1/doctor_visits', method: 'POST', body });
         logStep('انقطع الاتصال: تم حفظ الزيارة محلياً وستُرفع تلقائياً عند عودة الإنترنت.', 'info', true, 'VS_OFFLINE');
       }
@@ -1685,7 +1745,7 @@
       if (!visits.length) return logStep('لا توجد زيارات لتصديرها.', 'info', true, 'CSV');
       const header = ['التاريخ', 'الطبيب', 'التفاعل', 'الموعد القادم', 'ملاحظات'];
       const rows = visits.map((v) => [
-        (v.visited_at || '').slice(0, 10),
+        localDay(v.visited_at),
         `"${String(v.doctors?.name || '').replace(/"/g, '""')}"`,
         v.engagement_score ?? '',
         v.next_visit_date || '',
@@ -1696,7 +1756,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `medtrack-visits-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `medtrack-visits-${localDay()}.csv`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1500);
       logStep('تم تصدير ملف CSV بنجاح.', 'ok', true, 'CSV');
@@ -1716,7 +1776,7 @@
     };
 
     const buildSummaryText = () =>
-      `تقرير MedTrack اليومي (${new Date().toISOString().slice(0, 10)})\n` +
+      `تقرير MedTrack اليومي (${localDay()})\n` +
       `المندوب: ${document.getElementById('headerName').textContent || currentUser?.email || ''}\n` +
       `• زرتهم اليوم: ${statVisited.textContent}\n` +
       `• مواعيد اليوم: ${statDue.textContent}\n` +
