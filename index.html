@@ -30,6 +30,7 @@
       --err-soft: #fee2e2;
       --shadow: 0 8px 22px rgba(16, 42, 35, .06);
       --radius: 18px;
+      --story-angle: 360deg;
     }
 
     * { box-sizing: border-box; touch-action: manipulation; }
@@ -78,6 +79,7 @@
       border-radius: var(--radius);
       padding: 18px;
       box-shadow: var(--shadow);
+      transition: transform .2s ease, box-shadow .2s ease;
     }
 
     label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
@@ -92,6 +94,7 @@
       background: #fbfdfc;
       color: var(--ink);
       font-family: inherit;
+      transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
     }
 
     textarea { min-height: 86px; resize: vertical; }
@@ -115,7 +118,10 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
+      transition: transform .14s ease, filter .18s ease, background-color .18s ease;
     }
+
+    button:active, a.btn-link:active { transform: scale(.97); }
 
     .btn-primary { background: var(--brand); color: #fff; }
     .btn-secondary { background: var(--brand-soft); color: var(--ink); }
@@ -142,6 +148,7 @@
       display: none;
       white-space: pre-wrap;
       word-break: break-word;
+      animation: fadeSlideIn .22s ease;
     }
 
     .alert.ok { background: var(--ok-soft); color: var(--ok); display: block; }
@@ -149,9 +156,26 @@
     .alert.info { background: var(--warn-soft); color: var(--warn); display: block; }
     .hidden { display: none !important; }
 
+    /* شريط تقدم الزيارات اليومية */
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #e6f0ec;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 12px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--brand), var(--brand-2));
+      border-radius: 999px;
+      transition: width .55s cubic-bezier(.22, 1, .36, 1);
+    }
+
     .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 12px; }
     .stat { background: #f7faf9; border: 1px solid var(--line); border-radius: 15px; padding: 14px; }
-    .stat strong { display: block; font-size: 24px; color: var(--brand); margin-top: 4px; }
+    .stat strong { display: block; font-size: 24px; color: var(--brand); margin-top: 4px; font-variant-numeric: tabular-nums; }
 
     .doc-item {
       border: 1px solid var(--line);
@@ -161,13 +185,14 @@
       display: grid;
       gap: 10px;
       background: #fcfefd;
+      animation: fadeSlideIn .24s ease;
     }
 
-    /* حلقة ستوري 12 ساعة حوالين أيقونة الطبيب */
+    /* حلقة ستوري 12 ساعة ديناميكية حوالين أيقونة الطبيب */
     .doc-head-left { display: flex; align-items: center; gap: 10px; text-align: right; }
     .doc-avatar {
-      width: 44px;
-      height: 44px;
+      width: 46px;
+      height: 46px;
       border-radius: 50%;
       background: var(--brand-soft);
       color: var(--brand);
@@ -177,7 +202,7 @@
       place-items: center;
       flex-shrink: 0;
       border: 2px solid var(--line);
-      padding: 2px;
+      padding: 3px;
     }
     .doc-avatar-inner {
       width: 100%;
@@ -188,14 +213,15 @@
       place-items: center;
     }
     .doc-avatar.has-story {
-      border: 3px solid #16a34a;
-      box-shadow: 0 0 0 2px rgba(22, 163, 74, .18);
-      background: #fff;
+      border: 0;
+      background: conic-gradient(#16a34a var(--story-angle, 360deg), #e2ebe8 0deg);
+      box-shadow: 0 0 0 2px rgba(22, 163, 74, .16);
     }
     .doc-avatar.has-story-warn {
-      border: 3px solid #d97706;
+      border: 0;
+      background: conic-gradient(#d97706 var(--story-angle, 120deg), #fef3c7 0deg);
       box-shadow: 0 0 0 2px rgba(217, 119, 6, .18);
-      background: #fff;
+      animation: storyPulse 2.4s ease-in-out infinite;
     }
     .story-pill {
       display: inline-block;
@@ -209,7 +235,7 @@
     }
     .story-pill.warn { background: var(--warn-soft); color: var(--warn); }
 
-    /* تنبيه التكرار */
+    /* تنبيه التكرار مع اهتزاز وظيفي */
     .dup-warn {
       background: var(--warn-soft);
       border: 1px solid #f59e0b;
@@ -220,6 +246,7 @@
       margin-top: 10px;
       display: grid;
       gap: 6px;
+      animation: shakeWarn .38s ease;
     }
     .dup-row {
       display: flex;
@@ -233,7 +260,7 @@
     }
 
     .doc-toggle { width: 100%; background: transparent; color: var(--ink); padding: 0; justify-content: space-between; text-align: right; align-items: center; }
-    .doc-body { display: none; border-top: 1px solid var(--line); padding-top: 10px; }
+    .doc-body { display: none; border-top: 1px solid var(--line); padding-top: 10px; animation: fadeSlideIn .2s ease; }
     .doc-body.open { display: grid; gap: 10px; }
 
     .timeline {
@@ -247,7 +274,6 @@
     .timeline-row { font-size: 12px; color: var(--muted); border-bottom: 1px dashed var(--line); padding-bottom: 5px; }
     .timeline-row:last-child { border-bottom: 0; padding-bottom: 0; }
 
-    /* Location Picker Box */
     .loc-box {
       background: #f5f9f8;
       border: 1px dashed var(--brand);
@@ -261,7 +287,6 @@
       margin-top: 10px;
     }
 
-    /* Weekly Schedule Builder */
     .sched-wrap {
       margin-top: 14px;
       border: 1px solid var(--line);
@@ -351,8 +376,37 @@
     }
 
     .bottom-nav.admin-nav { grid-template-columns: repeat(5, 1fr); }
-    .nav-btn { background: transparent; color: var(--muted); padding: 8px 4px; border-radius: 12px; font-size: 12px; }
+    .nav-btn { background: transparent; color: var(--muted); padding: 8px 4px; border-radius: 12px; font-size: 12px; flex-direction: column; }
     .nav-btn.active { background: var(--brand-soft); color: var(--brand); }
+    .nav-btn::before { display: block; font-size: 18px; }
+    .nav-btn[data-view=viewToday]::before { content: "🏠"; }
+    .nav-btn[data-view=viewDoctors]::before { content: "🩺"; }
+    .nav-btn[data-view=viewAdd]::before { content: "➕"; }
+    .nav-btn[data-view=viewLogs]::before { content: "📋"; }
+    .nav-btn[data-view=viewRequests]::before { content: "✅"; }
+    summary { cursor: pointer; font-weight: 700; padding: 10px 0; }
+
+    .view { animation: fadeSlideIn .22s ease; }
+
+    .toast-stack {
+      position: fixed;
+      top: 70px;
+      left: 16px;
+      z-index: 50;
+      display: grid;
+      gap: 8px;
+      max-width: min(360px, calc(100vw - 32px));
+    }
+    .toast {
+      background: var(--ink);
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+      animation: fadeSlideIn .2s ease;
+    }
 
     .log-box {
       background: #102a23;
@@ -367,8 +421,31 @@
       direction: ltr;
       text-align: left;
     }
-  .nav-btn{flex-direction:column}.nav-btn::before{display:block;font-size:18px}.nav-btn[data-view=viewToday]::before{content:"🏠"}.nav-btn[data-view=viewDoctors]::before{content:"🩺"}.nav-btn[data-view=viewAdd]::before{content:"➕"}.nav-btn[data-view=viewLogs]::before{content:"📋"}.nav-btn[data-view=viewRequests]::before{content:"✅"}summary{cursor:pointer;font-weight:700;padding:10px 0}
-</style>
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes storyPulse {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(217, 119, 6, .18); }
+      50% { box-shadow: 0 0 0 6px rgba(217, 119, 6, .04); }
+    }
+
+    @keyframes shakeWarn {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(5px); }
+      75% { transform: translateX(-5px); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+      }
+    }
+  </style>
 </head>
 <body>
   <header>
@@ -385,6 +462,8 @@
       <button id="logoutBtn" class="btn-light hidden" type="button">خروج</button>
     </div>
   </header>
+
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
 
   <main class="container">
     <div id="alertBox" class="alert" role="status" aria-live="polite"></div>
@@ -423,7 +502,7 @@
       <label>كلمة المرور</label>
       <input id="authPassword" type="password" autocomplete="current-password" placeholder="••••••••" />
       <button id="authSubmitBtn" class="btn-primary w-full" type="button">دخول</button>
-<button id="forgotBtn" type="button" class="btn-secondary" style="margin-top:8px;width:100%">نسيت كلمة المرور؟</button>
+      <button id="forgotBtn" type="button" class="btn-secondary" style="margin-top:8px;width:100%">نسيت كلمة المرور؟</button>
     </section>
 
     <section id="appSection" class="hidden">
@@ -439,6 +518,9 @@
                 <option value="all">كل المندوبين (أدمن)</option>
               </select>
             </div>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div id="dayProgressFill" class="progress-fill"></div>
           </div>
           <div class="stats">
             <div class="stat"><span class="muted">زرتهم اليوم</span><strong id="statVisited">0</strong></div>
@@ -496,7 +578,7 @@
           <div id="mapWrap" class="hidden"><div id="map"></div></div>
           <div class="grid-4" style="margin-top:12px;">
             <input id="filterArea" placeholder="بحث بالاسم أو التخصص أو المنطقة" style="margin:0;" />
-<details><summary>فلترة</summary>
+            <details><summary>فلترة</summary>
             <select id="filterSpec" style="margin:0;"><option value="">كل التخصصات</option></select>
             <select id="filterRegion" style="margin:0;"><option value="">كل المناطق</option></select>
             <input id="filterTime" type="time" title="متاح عند الساعة" style="margin:0;" /></details>
@@ -518,10 +600,8 @@
             <input id="docPhone" placeholder="رقم هاتف / واتساب (اختياري)" style="margin:0;" />
           </div>
 
-          <!-- تنبيه فوري عند وجود طبيب مشابه أو مكرر -->
           <div id="duplicateWarningBox" class="dup-warn hidden"></div>
 
-          <!-- إخفاء الإحداثيات تماماً واستبدالها بزر تحديد الموقع التلقائي -->
           <input id="docLat" type="hidden" />
           <input id="docLng" type="hidden" />
           <div class="loc-box">
@@ -535,7 +615,6 @@
             </div>
           </div>
 
-          <!-- جدول المواعيد الأسبوعي متعدد الفترات -->
           <div class="sched-wrap">
             <div class="row">
               <strong style="font-size:14px;">أيام ومواعيد العمل الأسبوعية</strong>
@@ -573,7 +652,7 @@
       </div>
 
       <section id="viewRequests" class="view hidden"><div id="reqList"></div></section>
-<div id="viewDesigner" class="view hidden">
+      <div id="viewDesigner" class="view hidden">
         <div class="card">
           <strong style="font-size:16px;">تواصل مع المصمم — محمد بلال</strong>
           <p class="muted" style="margin:6px 0 12px;">للملاحظات، المقترحات، أو الإبلاغ عن أي مشكلة في التطبيق.</p>
@@ -643,6 +722,36 @@
     const bottomNav = document.getElementById('bottomNav');
     const navLogsBtn = document.getElementById('navLogsBtn');
 
+    function showToast(msg) {
+      const stack = document.getElementById('toastStack');
+      if (!stack) return;
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.textContent = msg;
+      stack.appendChild(el);
+      setTimeout(() => el.remove(), 2500);
+    }
+
+    function animateCounter(el, target, suffix = '') {
+      if (!el) return;
+      const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const start = Number(el.dataset.val || 0);
+      el.dataset.val = String(target);
+      if (prefersReduced || start === target) {
+        el.textContent = `${target}${suffix}`;
+        return;
+      }
+      const duration = 500;
+      const t0 = performance.now();
+      function frame(now) {
+        const p = Math.min(1, (now - t0) / duration);
+        const eased = 1 - Math.pow(1 - p, 3);
+        el.textContent = `${Math.round(start + (target - start) * eased)}${suffix}`;
+        if (p < 1) requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
+
     let stepCounter = 0;
     const stepLines = [];
     try {
@@ -671,6 +780,7 @@
       if (!showBanner) return;
       alertBox.textContent = msg;
       alertBox.className = 'alert ' + type;
+      if (type === 'ok') showToast(msg);
       clearTimeout(alertTimer);
       if (type === 'ok') {
         alertTimer = setTimeout(() => { alertBox.className = 'alert'; alertBox.textContent = ''; }, 3800);
@@ -682,7 +792,6 @@
       rescueBar.classList.remove('hidden');
     }
 
-    // ---- Duplicate Detection Helpers ----
     function normalizeArabicName(str) {
       return String(str || '')
         .toLowerCase()
@@ -738,15 +847,23 @@
       logStep('تم فتح كارت الطبيب المسجل مسبقاً.', 'info', true, 'DUP');
     };
 
-    // ---- 12h Story Helpers ----
-    function formatStoryAge(isoStr) {
-      if (!isoStr) return '';
+    function getStoryMeta(isoStr) {
+      if (!isoStr) return null;
       const ageMs = Date.now() - new Date(isoStr).getTime();
-      if (ageMs < 0 || ageMs >= STORY_TTL_MS) return '';
+      if (ageMs < 0 || ageMs >= STORY_TTL_MS) return null;
       const mins = Math.floor(ageMs / 60000);
-      const remHrs = Math.max(1, Math.ceil((STORY_TTL_MS - ageMs) / 3600000));
+      const remMs = Math.max(0, STORY_TTL_MS - ageMs);
+      const remHrs = Math.max(1, Math.ceil(remMs / 3600000));
       const agoText = mins < 60 ? `من ${Math.max(1, mins)} د` : `من ${Math.floor(mins / 60)} س`;
-      return `${agoText} · باقي ${remHrs} س`;
+      const ratio = remMs / STORY_TTL_MS;
+      return {
+        label: `${agoText} · باقي ${remHrs} س`,
+        angle: `${Math.max(24, Math.round(ratio * 360))}deg`
+      };
+    }
+
+    function formatStoryAge(isoStr) {
+      return getStoryMeta(isoStr)?.label || '';
     }
 
     function getDocInitials(name) {
@@ -755,7 +872,6 @@
       return parts[0]?.[0] || 'د';
     }
 
-    // ---- Schedule Helpers ----
     function getLocalSchedules() {
       try { return JSON.parse(localStorage.getItem(SCHEDULES_LOCAL_KEY) || '{}'); }
       catch (_) { return {}; }
@@ -878,7 +994,6 @@
       }
     }
 
-    // ---- Offline Queue ----
     function getOfflineQueue() {
       try { return JSON.parse(localStorage.getItem(OFFLINE_QUEUE_KEY) || '[]'); }
       catch (_) { return []; }
@@ -928,7 +1043,6 @@
     document.getElementById('syncNowBtn').onclick = flushOfflineQueue;
     window.addEventListener('online', flushOfflineQueue);
 
-    // ---- Filters Persistence ----
     function saveFilters() {
       try {
         localStorage.setItem(FILTERS_STORAGE_KEY, JSON.stringify({
@@ -1026,9 +1140,9 @@
     if (isStandalone) installBtn.classList.add('hidden');
 
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-      logStep('بدء تسجيل Service Worker v12', 'info', false, 'SW_REG');
+      logStep('بدء تسجيل Service Worker v14', 'info', false, 'SW_REG');
       navigator.serviceWorker.register('./sw.js', { scope: './' })
-        .then(() => logStep('PWA: SW v12 مسجل', 'ok', false, 'SW_OK'))
+        .then(() => logStep('PWA: SW v14 مسجل', 'ok', false, 'SW_OK'))
         .catch((err) => logStep('PWA SW ERR: ' + err.message, 'err', false, 'SW_ERR'));
     }
 
@@ -1185,8 +1299,6 @@
     docName.oninput = updateDuplicateWarningUI;
     docPhone.oninput = updateDuplicateWarningUI;
 
-    const canManageDoctor = (d) => isAdmin || (currentUser?.id && (d.created_by === currentUser.id || d.rep_id === currentUser.id));
-
     const _lastToggleAt = {};
     window.toggleDocBody = (id) => {
       const key = String(id);
@@ -1215,10 +1327,10 @@
         const rows = await api('/rest/v1/user_profiles?select=id,created_at,last_seen_at');
         if (!Array.isArray(rows)) return;
         const now = Date.now(), day = 86400000;
-        admTotal.textContent = rows.length;
-        admNew7d.textContent = rows.filter(r => r.created_at && now - new Date(r.created_at).getTime() <= 7 * day).length;
-        admActive24h.textContent = rows.filter(r => r.last_seen_at && now - new Date(r.last_seen_at).getTime() <= day).length;
-        admActive7d.textContent = rows.filter(r => r.last_seen_at && now - new Date(r.last_seen_at).getTime() <= 7 * day).length;
+        animateCounter(admTotal, rows.length);
+        animateCounter(admNew7d, rows.filter(r => r.created_at && now - new Date(r.created_at).getTime() <= 7 * day).length);
+        animateCounter(admActive24h, rows.filter(r => r.last_seen_at && now - new Date(r.last_seen_at).getTime() <= day).length);
+        animateCounter(admActive7d, rows.filter(r => r.last_seen_at && now - new Date(r.last_seen_at).getTime() <= 7 * day).length);
         logStep(`إحصائيات الأدمن OK (${rows.length})`, 'ok', false, 'ADM_STATS');
       } catch (e) {
         logStep('ADMIN STATS ERR: ' + e.message, 'err', false, 'ADM_STATS');
@@ -1537,7 +1649,6 @@
       renderDoctors();
     }
 
-    // جلب حالات آخر 12 ساعة فقط (تختفي تلقائياً بعد 12 ساعة)
     async function loadStatuses() {
       const sinceIso = new Date(Date.now() - STORY_TTL_MS).toISOString();
       todayStatuses = {};
@@ -1584,7 +1695,12 @@
       const rem = due.filter((v) => !visitedIds.has(v.doctor_id));
       remainingIds = new Set(rem.map((v) => v.doctor_id));
       const avg = visits.length ? Math.round(visits.reduce((s, v) => s + (v.engagement_score || 0), 0) / visits.length) : 0;
-      statVisited.textContent = visitedIds.size; statDue.textContent = due.length; statRem.textContent = rem.length; statAvg.textContent = avg + '%';
+      animateCounter(statVisited, visitedIds.size);
+      animateCounter(statDue, due.length);
+      animateCounter(statRem, rem.length);
+      animateCounter(statAvg, avg, '%');
+      const pct = due.length ? Math.round((visitedIds.size / due.length) * 100) : (visitedIds.size ? 100 : 0);
+      document.getElementById('dayProgressFill').style.width = `${Math.max(0, Math.min(100, pct))}%`;
       reminderText.textContent = rem.length ? 'باقي لك اليوم: ' + rem.map((v) => v.doctors?.name || 'طبيب').join('، ') : 'لا توجد زيارات متبقية متأخرة اليوم.';
       remainingList.innerHTML = rem.map((v) => `<div class="doc-item"><div class="row"><strong>${esc(v.doctors?.name || 'طبيب')}</strong><span class="badge warn">موعد اليوم</span></div><div class="muted">${esc(v.notes || 'بدون ملاحظات')}</div></div>`).join('') || '<div class="muted" style="margin-top:8px;">كل مواعيد اليوم منجزة.</div>';
       visitsList.innerHTML = visits.slice(0, 20).map((v) => `<div class="doc-item"><div class="row"><strong>${esc(v.doctors?.name || 'طبيب')}</strong><span class="badge">تفاعل ${v.engagement_score}%</span></div><div class="muted">${esc(v.notes || 'بدون ملاحظات')} · ${v.next_visit_date ? 'القادم: ' + v.next_visit_date : 'بدون موعد قادم'}</div></div>`).join('') || '<div class="muted">لا توجد زيارات.</div>';
@@ -1634,22 +1750,23 @@
         const ph = (d.phone || '').replace(/\D/g, '');
         const call = ph ? `<a class="btn-link btn-secondary" href="tel:${ph}">📞 اتصال</a>` : '';
         const wa = ph ? `<a class="btn-link btn-secondary" target="_blank" rel="noopener" href="https://wa.me/${ph}">💬 واتساب</a>` : '';
-        const manageBtns = true ? `<button class="btn-secondary" type="button" onclick="startEditDoctor('${d.id}')">تعديل</button>` : '';
+        const manageBtns = `<button class="btn-secondary" type="button" onclick="startEditDoctor('${d.id}')">تعديل</button>`;
         const todayInfo = getTodayStatusBadge(d);
 
         const stList = Array.isArray(todayStatuses[d.id]) ? todayStatuses[d.id] : [];
         const st = stList[0] || null;
-        const ageText = st ? formatStoryAge(st.created_at) : '';
-        const hasStory = Boolean(st && ageText);
+        const storyMeta = st ? getStoryMeta(st.created_at) : null;
+        const hasStory = Boolean(st && storyMeta);
         const stDisplay = st ? (st.status_text || st.status || '') : '';
         const isWarnStory = hasStory && /معتذر|متأخر|زحمة|تأجيل|إجازة|مش موجود/i.test(stDisplay);
         const avatarClass = hasStory ? (isWarnStory ? 'has-story-warn' : 'has-story') : '';
-        const storyHtml = hasStory ? `<div class="story-pill ${isWarnStory ? 'warn' : ''}">● ${esc(stDisplay)} (${ageText})</div>` : '';
+        const avatarStyle = hasStory ? `style="--story-angle:${storyMeta.angle};"` : '';
+        const storyHtml = hasStory ? `<div class="story-pill ${isWarnStory ? 'warn' : ''}">● ${esc(stDisplay)} (${storyMeta.label})</div>` : '';
         const statusHistoryHtml = stList.length
           ? `<div class="timeline"><strong style="font-size:12px;">سجل حالات آخر 12 ساعة (${stList.length}):</strong>${stList.slice(0, 8).map((s) => {
               const sTxt = s.status_text || s.status || '';
               const sAge = formatStoryAge(s.created_at) || ((s.created_at || '').slice(11, 16));
-              return `<div class="timeline-row">● ${esc(sTxt)}${h.author_name ? ' — ' + esc(h.author_name) : ''} <span class="muted">(${sAge})</span></div>`;
+              return `<div class="timeline-row">● ${esc(sTxt)}${s.author_name ? ' — ' + esc(s.author_name) : ''} <span class="muted">(${sAge})</span></div>`;
             }).join('')}</div>`
           : '';
 
@@ -1662,7 +1779,7 @@
           <div class="doc-item">
             <button class="doc-toggle" type="button" onclick="toggleDocBody('${d.id}')">
               <div class="doc-head-left">
-                <div class="doc-avatar ${avatarClass}" title="${hasStory ? 'حالة نشطة (تختفي بعد 12 ساعة)' : 'بدون حالة نشطة'}">
+                <div class="doc-avatar ${avatarClass}" ${avatarStyle} title="${hasStory ? 'حالة نشطة (تختفي بعد 12 ساعة)' : 'بدون حالة نشطة'}">
                   <div class="doc-avatar-inner">${esc(getDocInitials(d.name))}</div>
                 </div>
                 <div>
@@ -1684,16 +1801,16 @@
                 <button class="btn-secondary" type="button" onclick="saveStatus('${d.id}')">نشر الحالة</button>
               </div>
               <details><summary>📝 حفظ زيارة</summary>
-<div class="row">
+              <div class="row">
                 <input id="note_${d.id}" placeholder="ملخص الزيارة" style="margin:0;flex:1;min-width:140px;" />
                 <input id="next_${d.id}" type="date" style="margin:0;width:auto;" />
                 <input id="eng_${d.id}" type="number" min="0" max="100" value="${d.eng || 60}" style="margin:0;width:82px;" />
                 <button class="btn-primary" type="button" onclick="saveVisit('${d.id}')">حفظ زيارة</button>
               </div>
-</details>
+              </details>
               ${statusHistoryHtml}
               ${timelineHtml}
-<div style="margin-top:14px;text-align:left"><button class="btn-danger" type="button" onclick="deleteDoctor('${d.id}')">${isBoss() ? 'حذف' : 'طلب حذف'}</button></div>
+              <div style="margin-top:14px;text-align:left"><button class="btn-danger" type="button" onclick="deleteDoctor('${d.id}')">${isBoss() ? 'حذف' : 'طلب حذف'}</button></div>
             </div>
           </div>`;
       }).join('') || '<div class="muted">لا يوجد أطباء.</div>';
